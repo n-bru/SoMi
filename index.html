@@ -92,6 +92,7 @@ nav button.on{color:var(--acc)}nav button.on svg{background:var(--accs)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1.5px solid transparent;background:var(--btn);border-radius:999px;padding:8px 12px;font-weight:700;font-size:.88rem;min-height:40px}
 .chips .on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .anc{margin:4px 0 0;padding-left:18px}.anc li{margin:3px 0}
+.stg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.stg button{position:relative;min-height:44px;border-radius:12px;background:var(--btn);border:1.5px solid transparent;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px;overflow:hidden}.stg button.on{background:var(--acc);color:var(--acc-ink)}.stg button span[aria-hidden]{position:absolute;top:2px;right:5px;font-weight:900;font-size:.8rem}@media (max-height:600px){.stg button{min-height:40px}}.stg .nm{font-size:.62rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:10px 0 4px}
 .tile{position:relative;display:flex;align-items:center;gap:8px;border:1.5px solid transparent;background:var(--btn);border-radius:16px;padding:8px;min-height:56px;text-align:left}
 .tile .code{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile .tag{position:absolute;right:6px;bottom:4px;font-size:.66rem;padding:0 5px}
@@ -208,7 +209,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.5",SOMI_STAND="29.11.2026";
+const SOMI_VERSION="0.6.6",SOMI_STAND="29.11.2026";
 const KEY="somi-v1";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -993,7 +994,12 @@ function demoStoer(g){return [touch({id:uid(),gid:g.id,sid:g.members[6],m:"stoer
 /* ===== Rücklauf-Listen (ab 0.4.1) =====
    Gespeichert als db.rl=[{id,gid,t,art,aus,bis,ct,r:{sid:{st,pc}},arch,upd}]. art = RLART, ct = Betrag in Cent (nur Geld),
    st = "ok" (erledigt) oder "teil" (nur Geld, pc = gezahlt in Cent). Kein Eintrag = offen. Keine Erinnerungen an Eltern. */
-const RLART={u:"Unterschrift",g:"Geld",f:"Formular"};
+const RLART={u:"Unterschrift",g:"Geld",f:"Formular",s:"Studientag"};
+/* 0.6.6 (Nick 29.11.2026): Studientag = Rücklauf-Liste mit art "s". „erledigt“ heißt: Aufgaben abgegeben. Zählt nicht zur Note, steht in beiden PDFs.
+   Abhaken als Kachel-Raster, passt ohne Scrollen aufs iPhone. Kein Hinweis auf „Heute“. */
+const stdtOf=(gid,from)=>rlOf(gid).filter(a=>a.art==="s"&&(!from||a.aus>=from)).sort((a,b)=>a.aus.localeCompare(b.aus)||a.upd-b.upd);
+function addStdt(gid){const g=groupById(gid);if(!g||g.arch)return;const a=touch({id:uid(),gid,t:"Studientag "+dDEy(today()).slice(0,6),art:"s",aus:today(),bis:null,ct:null,r:{},arch:null,...(g.demo?{demo:true}:{})});
+  db.rl.push(a);save();go({tab:view.tab,group:gid,rl:gid,rld:a.id})}
 const okCt=v=>Number.isInteger(v)&&v>=0&&v<=1e6;
 function okRlR(r,ct){return !!r&&typeof r==="object"&&!Array.isArray(r)&&Object.keys(r).length<=60&&Object.entries(r).every(([k,x])=>okId(k)&&!!x&&typeof x==="object"&&!Array.isArray(x)&&(x.st==="ok"&&x.pc==null||x.st==="teil"&&ct!=null&&okCt(x.pc)&&x.pc<ct))}
 function okRl(a){try{return !!a&&okId(a.id)&&okId(a.gid)&&typeof a.t==="string"&&a.t.trim().length>0&&a.t.length<=80&&Object.hasOwn(RLART,a.art)&&okDate(a.aus)&&(a.bis==null||okDate(a.bis))
@@ -1029,6 +1035,7 @@ function addRl(gid){const g=groupById(gid);if(!g||g.arch||!RD)return;const t=RD.
   const a=touch({id:uid(),gid,t:t.slice(0,80),art:RD.art,aus:RD.aus,bis:RD.bis||null,ct,r:{},arch:null,...(g.demo?{demo:true}:{})});
   if(!okRl(a))return toast("Bitte die Angaben prüfen.");db.rl.push(a);RD=null;save();go({tab:view.tab,group:gid,rl:gid,rld:a.id})}
 function rlV(){const a=rlById(view.rld),g=a&&groupById(a.gid);if(!a||!g){view={tab:view.tab,group:view.rl,rl:view.rl};return rlListV()}
+  if(a.art==="s")return stdtV(a,g);
   const ro=!!(g.arch||a.arch),s=rlSt(a),rest=[...s.open,...s.teil].sort((x,y)=>byNum(x.code,y.code));
   const stTxt=x=>{const r=a.r[x.id];return !r?"offen":r.st==="ok"?"erledigt":`teilweise · ${eur(r.pc)} gezahlt, fehlt ${eur(a.ct-r.pc)}`};
   return `<button class="btn ghost" onclick="back()">‹ Zurück</button>
@@ -1041,6 +1048,14 @@ function rlV(){const a=rlById(view.rld),g=a&&groupById(a.gid);if(!a||!g){view={t
   <ul class="obsl">${s.ms.map(x=>{const r=a.r[x.id];return `<li><div class="grow"><span class="code">${esc(x.code)}</span>${nm(x)}<br><span class="small${r?.st==="ok"?"":" muted"}">${stTxt(x)}</span></div>
     ${ro?"":`${a.art==="g"?`<button class="btn ghost small" onclick="rlTeil(${ja(x.id)})">Teil&shy;betrag</button>`:""}<button class="btn small${r?.st==="ok"?" pri":""}" aria-pressed="${r?.st==="ok"}" onclick="rlTog(${ja(x.id)})">${r?.st==="ok"?"erledigt ✓":"erledigt"}</button>`}</li>`}).join("")||`<li class="muted">Noch niemand in dieser Gruppe.</li>`}</ul></div>
   ${g.arch?"":`<p class="row" style="flex-wrap:wrap">${a.arch?`<button class="btn" onclick="rlArch(false)">Wieder öffnen</button>`:`<button class="btn" onclick="rlArch(true)">Liste abschließen</button>`}<button class="btn ghost danger" onclick="rlDel()">Löschen</button></p>`}`}
+function stdtV(a,g){const ro=!!(g.arch||a.arch),s=rlSt(a),nr=x=>(x.code.match(/(\d+)\D*$/)||[,x.code])[1];
+  return `<button class="btn ghost" onclick="back()">‹ Zurück</button>
+  <div class="between"><h1 style="margin-bottom:2px;font-size:1.45rem">${esc(a.t)}</h1>${nmBtn()}</div>
+  <p class="muted small" style="margin:0 0 6px">${esc(gName(g))} · ${dDEy(a.aus)} · zählt nicht zur Note</p>
+  <p style="margin:0 0 6px"><b>Abgegeben: ${s.ok.length} von ${s.ms.length}</b>${ro?"":` <span class="small muted">· Kürzel antippen</span>`}</p>
+  <div class="stg">${s.ms.map(x=>{const on=a.r[x.id]?.st==="ok";return `<button class="${on?"on":""}" aria-pressed="${on}" aria-label="${esc(x.code)} ${on?"abgegeben":"nicht abgegeben"}" ${ro?"disabled":`onclick="rlTog(${ja(x.id)})"`}><b>${esc(nr(x))}</b>${NSHOW&&NAMES[x.id]?`<span class="nm">${esc(NAMES[x.id])}</span>`:""}<span aria-hidden="true">${on?"✓":""}</span></button>`}).join("")||`<span class="muted">Noch niemand in dieser Gruppe.</span>`}</div>
+  ${g.arch?"":`<details class="small" style="margin-top:6px"><summary>Bearbeiten</summary>${a.arch?"":`<div class="two" style="margin-top:6px"><input aria-label="Titel" maxlength="80" value="${esc(a.t)}" onchange="stdtEdit('t',this.value)"><input type="date" aria-label="Datum" value="${a.aus}" onchange="stdtEdit('aus',this.value)"></div>`}<p class="row" style="flex-wrap:wrap;margin:6px 0 0">${a.arch?`<button class="btn" onclick="rlArch(false)">Wieder öffnen</button>`:`<button class="btn" onclick="rlArch(true)">Abschließen</button>`}<button class="btn ghost danger" onclick="rlDel()">Löschen</button></p></details>`}`}
+function stdtEdit(f,v){const a=rlCur();if(!a)return;if(f==="t"){v=String(v).trim().slice(0,80);if(!v)return render();nmWarn(v);a.t=v}else if(f==="aus"&&okDate(v))a.aus=v;else return render();touch(a);save();render()}
 function rlCur(){const a=rlById(view.rld),g=a&&groupById(a.gid);return a&&g&&!g.arch&&!a.arch?a:null}
 function rlTog(sid){const a=rlCur();if(!a)return;if(a.r[sid]?.st==="ok")delete a.r[sid];else a.r[sid]={st:"ok"};touch(a);save();render()}
 async function rlTeil(sid){const a=rlCur();if(!a||a.art!=="g")return;const s=susById(sid);
@@ -1048,11 +1063,11 @@ async function rlTeil(sid){const a=rlCur();if(!a||a.art!=="g")return;const s=sus
   if(!(c>=0)||c>a.ct)return toast(`Bitte einen Betrag von 0 bis ${eur(a.ct)}.`);
   if(c===0)delete a.r[sid];else if(c===a.ct)a.r[sid]={st:"ok"};else a.r[sid]={st:"teil",pc:c};touch(a);save();render()}
 async function rlArch(on){const a=rlById(view.rld);if(!a)return;
-  if(on&&rlSt(a).open.length+rlSt(a).teil.length&&!await ask("Liste abschließen, obwohl noch etwas fehlt?",{ok:"Abschließen",sub:"Sie ist danach nur lesbar. Du kannst sie wieder öffnen."}))return;
+  if(on&&a.art!=="s"&&rlSt(a).open.length+rlSt(a).teil.length&&!await ask("Liste abschließen, obwohl noch etwas fehlt?",{ok:"Abschließen",sub:"Sie ist danach nur lesbar. Du kannst sie wieder öffnen."}))return;
   a.arch=on?today():null;touch(a);save();render();toast(on?"Abgeschlossen":"Wieder offen")}
 async function rlDel(){const a=rlById(view.rld);if(!a)return;if(!await ask(`„${a.t}“ löschen?`,{ok:"Löschen",danger:true}))return;
   db.rl=db.rl.filter(x=>x.id!==a.id);db.del.push(a.id);save();back();undoToast("Liste gelöscht",()=>{db.del=db.del.filter(x=>x!==a.id);db.rl.push(touch(a));save();render()})}
-function rlHint(gids){const l=db.rl.filter(a=>!a.arch&&gids.includes(a.gid)).map(a=>[a,rlSt(a)]).filter(([,s])=>s.open.length+s.teil.length);if(!l.length)return "";
+function rlHint(gids){const l=db.rl.filter(a=>!a.arch&&a.art!=="s"&&gids.includes(a.gid)).map(a=>[a,rlSt(a)]).filter(([,s])=>s.open.length+s.teil.length);if(!l.length)return "";
   return `<div class="rlbox">${l.map(([a,s])=>`<button class="card tap rlrow" onclick="go({tab:'heute',group:${ja(a.gid)},rl:${ja(a.gid)},rld:${ja(a.id)}})"><span class="grow"><span class="muted">Rücklauf</span> <b>${esc(a.t)}</b> <span class="${rlLate(a)?"late":"muted"}">${esc(gName(groupById(a.gid)))} · ${s.open.length+s.teil.length} offen${a.bis?` · bis ${dDEy(a.bis).slice(0,6)}`:""}</span></span><span aria-hidden="true" class="muted">›</span></button>`).join("")}</div>`}
 function demoRl(g){const r={};g.members.forEach((id,i)=>{if(i<4)r[id]={st:"ok"};else if(i===5)r[id]={st:"teil",pc:500}});
   return touch({id:uid(),gid:g.id,t:"Wandertag (fiktiv)",art:"g",aus:daysAgo(6),bis:daysAgo(-5),ct:850,r,arch:null,demo:true})}
@@ -1218,7 +1233,7 @@ function groupV(){const g=groupById(view.group);if(!g){view={tab:"gruppen"};retu
     :b("Stundenstatus erfassen",`erStart(${id},'s')`," pri")+b("Ganze Klasse bewerten",`erStart(${id},'k')`)+b("Einzeln bewerten",`erStart(${id},'e')`)}</div>
     ${ms.length&&stale(g).length?`<p class="small" style="margin:8px 0 0"><b>Seit 2 Wochen ohne Eintrag:</b> ${stale(g).map(x=>esc(x.code)).join(", ")}</p>`:""}`}
   <h2>Auswerten</h2><div class="gbtn">${b(M?"Übersicht Sonstige Mitarbeit":"Übersicht Sonstige Leistungen",`go({tab:view.tab,group:${id},ov:${id}})`)}${M?"":b("Übersicht Stundenstatus",`go({tab:view.tab,group:${id},ov:${id},att:true})`)}${b("Stunden",`go({tab:view.tab,group:${id},std:${id}})`)}${b("Notenliste (PDF)",`go({tab:view.tab,group:${id},nl:${id}})`)}</div>
-  <h2>Leistungen und Listen</h2><div class="gbtn">${b((M?"Klassenarbeiten":"Praktische Prüfungen")+n(kaOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id}})`)}${b((M?"Präsentation, Heft, Übung":"Punktuelle Überprüfungen")+n(plOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id},plm:true})`)}${b("Rückläufe"+n(nrl),`RD=null;go({tab:view.tab,group:${id},rl:${id}})`)}${ro?"":b("Alte Noten einfügen",`ALT=null;go({tab:view.tab,group:${id},alt:${id}})`)}</div>
+  <h2>Leistungen und Listen</h2><div class="gbtn">${b((M?"Klassenarbeiten":"Praktische Prüfungen")+n(kaOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id}})`)}${b((M?"Präsentation, Heft, Übung":"Punktuelle Überprüfungen")+n(plOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id},plm:true})`)}${b("Rückläufe"+n(nrl),`RD=null;go({tab:view.tab,group:${id},rl:${id}})`)}${ro?"":b("+ Studientag",`addStdt(${id})`)}${ro?"":b("Alte Noten einfügen",`ALT=null;go({tab:view.tab,group:${id},alt:${id}})`)}</div>
   <h2>Kinder (${ms.length})</h2>
   ${ro?"":SD?`<div class="card"><b>Schüler:in hinzufügen</b>
     <div class="sub" style="margin-top:6px">Nur Kürzel nach dem Muster Klasse-Nummer. Namen trägst du getrennt unter „Namen eintragen“ ein.</div>
@@ -1424,6 +1439,11 @@ async function susPdf(sid,gid){const s=susById(sid),g=groupById(gid);if(!s||!g||
     d.y+=4;d.wrap(zb?"Zeugnis: Bericht statt Note (zieldifferent).":genug(zs)?`Rechnerischer Notenvorschlag: ${pTxt(vorschlag(zs))}${lz.length?" (auf Grundlage der Förderplanziele)":""}`:`Noch kein Notenvorschlag (ab 3 Einträgen in 2 ${lz.length?"Zielen":"Kriterien"}).`,L,W,{size:10.5,bold:1});
     d.y+=6;d.wrap("Einzelne Einträge",L,W,{size:10,bold:1});
     os.forEach(o=>row([[0,62,dDEy(o.d)],[66,120,zLab(o,s)],[190,100,o.s?`${STUF[o.s].l} (${STUF[o.s].t})`:`Note ${o.n}`],[294,W-294,(o.pl?"gesondert: ":"")+(o.t||"")]]))}
+  // 0.6.6 (Nick): gesonderte Leistungen (Präsentation, Mappe, Heft, Übung bzw. punktuelle Überprüfungen) als eigene Tabelle
+  const pl=plOf(g.id,from);
+  if(pl.length){sec(kaL(g,true)[1]);row([[0,62,"Datum"],[66,190,"Titel"],[260,110,"Art"],[374,W-374,"Note"]],{bold:1,color:"muted"});
+    pl.forEach(a=>{const x=a.r[s.id]||{},n=kaNote(a,s.id);row([[0,62,dDEy(a.d)],[66,190,a.t],[260,110,a.k==="pue"?KMAP[a.b].t:KMAP[a.k].t],[374,W-374,n?nTxt(n):x.st?kaStL(a,x.st):"–"]])});
+    d.y+=2;d.wrap(SP?"Punktuelle Überprüfungen zählen im gewählten Bereich der Sonstigen Leistungen.":"Gesonderte Leistungen zählen zur Sonstigen Mitarbeit, jeweils als eigenes Kriterium.",L,W,{size:9,color:"muted"})}
   // Klassenarbeiten / schriftliche Überprüfungen
   const ka=kaOf(g.id,from);
   if(ka.length){sec(kaL(g)[1]);row([[0,62,"Datum"],[66,190,"Titel"],[260,110,"Punkte"],[374,W-374,"Note"]],{bold:1,color:"muted"});
@@ -1434,6 +1454,9 @@ async function susPdf(sid,gid){const s=susById(sid),g=groupById(gid);if(!s||!g||
   if(SP){const at=db.att.filter(a=>a.gid===g.id&&a.sid===s.id&&a.d>=from);sec("Stundenstatus");
     if(!at.length)d.wrap("Kein Stundenstatus in diesem Zeitraum.",L,W,{size:10,color:"muted"});
     else{Object.entries(ST).forEach(([k,t])=>row([[0,200,t],[210,80,String(at.filter(a=>a.st===k).length)]]));row([[0,200,"ohne Schulplaner"],[210,80,String(at.filter(a=>a.np).length)]])}}
+  // Studientage (0.6.6): zählen nicht zur Note
+  const sd=stdtOf(g.id,from);
+  if(sd.length){sec("Studientage");d.wrap(`Zählen nicht zur Note. Abgegeben: ${sd.filter(a=>a.r[s.id]?.st==="ok").length} von ${sd.length}.`,L,W,{size:9,color:"muted"});sd.forEach(a=>row([[0,62,dDEy(a.aus)],[66,250,a.t],[320,W-320,a.r[s.id]?.st==="ok"?"abgegeben":"nicht abgegeben"]]))}
   // Störungen
   const st=stOf(g.id,s.id,from).sort((a,b)=>a.d.localeCompare(b.d));
   if(st.length){sec("Massive Unterrichtsstörungen");d.wrap("Zählen nicht zur Note.",L,W,{size:9,color:"muted"});st.forEach(a=>row([[0,62,dDEy(a.d)],[66,W-66,a.t||""]]))}
@@ -1445,7 +1468,7 @@ async function susPdf(sid,gid){const s=susById(sid),g=groupById(gid);if(!s||!g||
 let NLO={ein:true,leer:0};
 function grpPdfCard(g){return `<div class="card noprint"><b>PDF der Lerngruppe</b><p class="small muted" style="margin:4px 0 8px">Notenliste im gewählten Zeitraum, z. B. für die Zeugniskonferenz oder zum Ausdrucken. Enthält Noten, also nicht am Beamer öffnen.</p>
   ${hasNames()?`<label class="swr"><span class="grow">Namen ins PDF<span class="sub">Sonst stehen nur die Kürzel drin.</span></span><input type="checkbox" class="sw" ${PDFNM?"checked":""} onchange="PDFNM=this.checked"></label>`:""}
-  <label class="swr"><span class="grow">Einzelnoten zeigen<span class="sub">Eine Spalte je ${esc(kaL(g)[0])} und gesonderter Leistung.</span></span><input type="checkbox" class="sw" ${NLO.ein?"checked":""} onchange="NLO.ein=this.checked"></label>
+  <label class="swr"><span class="grow">Einzelnoten zeigen<span class="sub">Eine Spalte je ${esc(kaL(g)[0])}, gesonderter Leistung und Studientag.</span></span><input type="checkbox" class="sw" ${NLO.ein?"checked":""} onchange="NLO.ein=this.checked"></label>
   <div class="row" style="margin:8px 0;flex-wrap:wrap"><span class="grow small" style="min-width:9em">Leere Spalten zum Eintragen</span><div class="pick" style="grid-template-columns:repeat(4,minmax(40px,1fr))" role="group" aria-label="Leere Spalten">${[0,2,4,6].map(n=>`<button class="${NLO.leer===n?"on":""}" aria-pressed="${NLO.leer===n}" onclick="NLO.leer=${n};render()">${n}</button>`).join("")}</div></div>
   <button class="btn pri block" onclick="grpPdf(${ja(g.id)})">PDF der Lerngruppe erstellen</button></div>`}
 function nlV(){const g=groupById(view.nl);if(!g){view={tab:view.tab,group:view.nl};return groupV()}
@@ -1458,10 +1481,10 @@ async function grpPdf(gid){const g=groupById(gid);if(!g)return;const from=ovFrom
   // feste Spalten
   const fix=[["Kürzel",NM?170:62],["Profil",36],["Eintr.",36],[SP?"Sonstige":"SoMi",48],...(hasKa?[["Schriftl.",48],["Gesamt",48]]:[]),["Stör.",32],...(SP?[["n. da",36],["o. S.",36],["unf.",34],["o. Pl.",36]]:[])];
   // Einzelnoten (Klassenarbeiten/Prüfungen, dann gesonderte Leistungen), so viele wie passen
-  const fixW=fix.reduce((t,c)=>t+c[1],0),CW=40,leer=NLO.leer||0;let einz=NLO.ein?[...kas,...plOf(g.id,from)]:[];
+  const fixW=fix.reduce((t,c)=>t+c[1],0),CW=40,leer=NLO.leer||0;let einz=NLO.ein?[...kas,...plOf(g.id,from),...stdtOf(g.id,from).map(a=>({...a,sd:1,d:a.aus}))]:[];
   const frei=Math.max(0,Math.floor((W-fixW)/CW)-leer),weg=Math.max(0,einz.length-frei);if(weg)einz=einz.slice(-frei||einz.length);
   const cols=[...fix.slice(0,2),...einz.map(a=>[a,CW]),...fix.slice(2),...Array.from({length:leer},()=>["",CW])],cw=W/cols.reduce((t,c)=>t+c[1],0)>1?1:W/cols.reduce((t,c)=>t+c[1],0);
-  const head=()=>{const y=d.y;let x=L;cols.forEach(([c,w])=>{w*=cw;if(typeof c==="string")d.text(x+2,y+20,c,{size:8.5,bold:1,color:"muted"});else{d.text(x+2,y+10,kurzT(d,c.t,w-4,7.5,1),{size:7.5,bold:1,color:"muted"});d.text(x+2,y+20,dDEy(c.d).slice(0,6)+(c.k?" ges.":""),{size:7,color:"muted"})}x+=w});d.y=y+26;d.line(L,d.y-2,L+W,d.y-2,{w:1.2})};
+  const head=()=>{const y=d.y;let x=L;cols.forEach(([c,w])=>{w*=cw;if(typeof c==="string")d.text(x+2,y+20,c,{size:8.5,bold:1,color:"muted"});else{d.text(x+2,y+10,kurzT(d,c.t,w-4,7.5,1),{size:7.5,bold:1,color:"muted"});d.text(x+2,y+20,dDEy(c.d).slice(0,6)+(c.sd?" Std.":c.k?" ges.":""),{size:7,color:"muted"})}x+=w});d.y=y+26;d.line(L,d.y-2,L+W,d.y-2,{w:1.2})};
   const vlines=(y0,y1)=>{let x=L;cols.forEach(([,w],i)=>{if(i)d.line(x,y0,x,y1,{w:.5});x+=w*cw})};
   const title=()=>{d.text(L,d.y+16,`Notenliste ${gName(g)}`,{size:16,bold:1});d.y+=24;
     d.wrap(`Zeitraum: ${per}${OVP==="all"?"":` (ab ${dDEy(from)})`} · Schuljahr ${g.sy} · erstellt am ${dDEy(today())}`,L,W,{size:9,color:"muted"});d.y+=4};
@@ -1471,10 +1494,10 @@ async function grpPdf(gid){const g=groupById(gid);if(!g)return;const from=ovFrom
     const fv={"Kürzel":s.code+(NM&&NAMES[s.id]?` · ${NAMES[s.id]}`:""),"Profil":(s.profil||"r")==="zd"?"LE":s.profil==="na"?"NA":"","Eintr.":String(z.length),[SP?"Sonstige":"SoMi"]:zb?"Bericht":sm==null?"–":noteTxt(sm),"Schriftl.":k==null?"–":noteTxt(k),"Gesamt":t==null?"–":noteTxt(t),"Stör.":String(stOf(g.id,s.id,from).length||"–"),
       "n. da":String(at.filter(a=>a.st==="abw").length||"–"),"o. S.":String(at.filter(a=>a.st==="ohne").length||"–"),"unf.":String(at.filter(a=>a.st==="unf").length||"–"),"o. Pl.":String(at.filter(a=>a.np).length||"–")};
     const y=d.y;if(i%2)d.rect(L,y-2,W,18,{fill:[244,247,245]});let x=L;
-    cols.forEach(([c,w])=>{w*=cw;let v="";if(typeof c!=="string"){const r=c.r[s.id],n=kaNote(c,s.id);v=n?nTxt(n):r?.st?(r.st==="fehlt"?"fehlt":"nach"):""}else if(c)v=fv[c]??"";
+    cols.forEach(([c,w])=>{w*=cw;let v="";if(typeof c!=="string"){const r=c.r[s.id];if(c.sd)v=r?.st==="ok"?"x":"-";else{const n=kaNote(c,s.id);v=n?nTxt(n):r?.st?(r.st==="fehlt"?"fehlt":"nach"):""}}else if(c)v=fv[c]??"";
       if(v)d.text(x+2,y+11,c==="Kürzel"?kurzT(d,v,w-4,9.5,0):pTxt(v),{size:9.5,bold:c==="Gesamt"});x+=w});d.y=y+18;d.line(L,d.y-2,L+W,d.y-2,{w:.5})});
   vlines(y0,d.y-2);
-  d.y+=10;d.wrap(`Notenvorschläge sind rechnerisch (ab 3 Einträgen in 2 Kriterien).${hasKa?` Gesamt: ${wTxt(g)}.`:""}${einz.length?" Einzelnoten: „ges.“ = gesonderte Leistung (zählt zur Sonstigen Mitarbeit).":""}${weg?` ${weg} ältere Einzelnoten passen nicht aufs Blatt und fehlen hier.`:""} Störungen und Stundenstatus zählen nicht zur Note. Die Note legt die Lehrkraft fest; laut Lehrplan zählt die Gesamtentwicklung.`,L,W,{size:8.5,color:"muted"});
+  d.y+=10;d.wrap(`Notenvorschläge sind rechnerisch (ab 3 Einträgen in 2 Kriterien).${hasKa?` Gesamt: ${wTxt(g)}.`:""}${einz.length?" Einzelnoten: „ges.“ = gesonderte Leistung (zählt zur Sonstigen Mitarbeit).":""}${einz.some(c=>c.sd)?" „Std.“ = Studientag, x = Aufgaben abgegeben (zählt nicht zur Note).":""}${weg?` ${weg} ältere Einzelnoten passen nicht aufs Blatt und fehlen hier.`:""} Störungen und Stundenstatus zählen nicht zur Note. Die Note legt die Lehrkraft fest; laut Lehrplan zählt die Gesamtentwicklung.`,L,W,{size:8.5,color:"muted"});
   const name=`somi-${gName(g).replace(/[^\w-]+/g,"_")}-${today()}.pdf`;
   if(await giveFile(name,d.bytes(`SoMi · ${gName(g)} · vertraulich`),"application/pdf"))toast("PDF erstellt")}
 function pdfCard(s,g){const hasN=!!NAMES[s.id];
@@ -1505,9 +1528,10 @@ function altDate(h,g){const m=String(h||"").match(/(\d{1,2})\.(\d{1,2})\.?(\d{2,
   const d=`${y}-${String(mo).padStart(2,"0")}-${String(t).padStart(2,"0")}`;return okDate(d)&&!isNaN(new Date(d))?d:""}
 // Arten je Spalte
 const altArten=g=>{const M=g.fach==="Mathe";return [["skip","nicht übernehmen"],["imp","SoMi: Übernommene Note"],...kritGew(fOf(g)).filter(K=>!K.pl).map(K=>[K.k,"SoMi: "+K.t]),
-  ["ka",M?"Klassenarbeit (nur Note)":"Prüfung (nur Note)"],...(M?[["praes","Präsentation"],["port","Portfolio, Heft"]]:PUEB.map(b=>["pue:"+b,"Punktuelle Überprüfung: "+KMAP[b].t])),...(M?[]:[["att","nur Stundenstatus"]])]};
+  ["ka",M?"Klassenarbeit (nur Note)":"Prüfung (nur Note)"],...(M?[["praes","Präsentation"],["port","Portfolio, Heft"]]:PUEB.map(b=>["pue:"+b,"Punktuelle Überprüfung: "+KMAP[b].t])),["rl","Studientag (abgegeben, keine Note)"],...(M?[]:[["att","nur Stundenstatus"]])]};
 function altGuess(h,g,vals){const t=String(h||""),nG=vals.filter(v=>altNote(v)).length;
   if(/spiegel|schnitt|summe|anzahl|gesamt|zeugnis|ø/i.test(t))return "skip";
+  if(/studientag|abgabe|abgegeben/i.test(t))return "rl";
   if(/^\s*(ka|kl\.?\s*arb|klassenarbeit|arbeit|test|prüfung|klausur)/i.test(t))return nG?"ka":"skip";
   if(g.fach==="Mathe"&&/heft|mappe|portfolio/i.test(t))return nG?"port":"skip";
   if(g.fach==="Mathe"&&/präs|praes|referat|vortrag/i.test(t))return nG?"praes":"skip";
@@ -1520,11 +1544,12 @@ function altRead(txt){const g=groupById(view.alt);if(!g)return;const L=altSplit(
     // Spalte ohne Überschrift nur mit p/m/+/−: Tendenz zur Spalte davor
     if(!head[j]&&cols.length&&vals.every(v=>altTend(v)!=null)){cols[cols.length-1].tj=j;continue}
     const d=altDate(head[j],g);if(d)lastDate=d;cols.push({j,h:head[j]||`Spalte ${j+1}`,d,typ:has&&head[j]?altGuess(head[j],g,vals):"skip"})}
-  cols.forEach(c=>{if(!c.d)c.d=c.typ!=="skip"?(lastDate||today()):"";c.dq=!altDate(c.h,g)});
+  // ohne Datum in der Überschrift: Datum der Spalte links davon (sonst das erste Datum, sonst heute)
+  let links="";const erst=cols.find(c=>c.d)?.d||"";cols.forEach(c=>{if(c.d)links=c.d;else c.d=c.typ!=="skip"?(links||erst||today()):"";c.dq=!altDate(c.h,g)});
   const codes=altCodes(cols,rows),cm={};for(const k of Object.keys(altCodes(cols.map(c=>({...c,typ:"x"})),rows)))cm[k]=k==="?"?"abw":k==="f"||k==="fehlt"||k==="na"||k==="n.a."?"abw":k==="v"||k==="verletzt"||k==="krank"?(g.fach==="Sport"?"unf":"abw"):"";
   ALT={gid:g.id,txt,rows,cols,cm,asg:altMatch(rows,ms,null),mode:null};ALT.mode=ALT.asg.mode;ALT.asg=ALT.asg.a;render()}
 // Kürzel in den Zellen der übernommenen Spalten (z. B. f, v), ohne Noten
-const altCodes=(cols,rows)=>{const o={};for(const c of cols){if(c.typ==="skip")continue;for(const r of rows){const v=altNorm(r[c.j]);if(v&&!altNote(v))o[v]=(o[v]||0)+1}}return o};
+const altCodes=(cols,rows)=>{const o={};for(const c of cols){if(c.typ==="skip"||c.typ==="rl")continue;for(const r of rows){const v=altNorm(r[c.j]);if(v&&!altNote(v))o[v]=(o[v]||0)+1}}return o};
 // Zeilen den Kürzeln zuordnen: Namensliste, Kürzel oder Reihenfolge
 function altMatch(rows,ms,mode){const byName=()=>rows.map(r=>{const c=altNorm(r[0]);if(!c)return "";
       const ex=ms.filter(s=>NAMES[s.id]&&(altNorm(NAMES[s.id])===c||altNorm(NAMES[s.id]).split(/[ ,]+/).includes(c)));if(ex.length===1)return ex[0].id;
@@ -1542,9 +1567,11 @@ async function altFile(inp){const f=inp.files?.[0];inp.value="";if(!f)return;if(
   altRead(await f.text())}
 
 // Was entsteht? (für Vorschau und Übernahme)
-function altPlan(){const g=groupById(ALT.gid),out={obs:[],ka:[],att:[],dup:0,leer:0,cell:{}};if(!g)return out;const SP=g.fach==="Sport";
+function altPlan(){const g=groupById(ALT.gid),out={obs:[],ka:[],att:[],rl:[],dup:0,leer:0,cell:{}};if(!g)return out;const SP=g.fach==="Sport";
   for(const [ci,c] of ALT.cols.entries()){if(c.typ==="skip"||!okDate(c.d))continue;const kz=["ka","praes","port"].includes(c.typ)||c.typ.startsWith("pue:");
     const r={};
+    if(c.typ==="rl"){ALT.rows.forEach((row,i)=>{const sid=ALT.asg[i];if(sid&&String(row[c.j]||"").trim()){r[sid]={st:"ok"};out.cell[i+"|"+ci]={t:"abgegeben"}}});
+      const t=String(c.h).slice(0,80);if(db.rl.some(a=>a.gid===g.id&&a.art==="s"&&a.t===t&&a.aus===c.d)){out.dup+=Object.keys(r).length;Object.keys(out.cell).forEach(k=>{if(k.endsWith("|"+ci))out.cell[k].dup=true})}else out.rl.push({t,d:c.d,r});continue}
     ALT.rows.forEach((row,i)=>{const sid=ALT.asg[i];if(!sid)return;const v=row[c.j]||"",t=c.tj!=null?altTend(row[c.tj]||"")||"":"",code=altNorm(v);let n=altNote(v,t);const cm=code&&!n?ALT.cm[code]||"":"";if(cm==="n6")n="6";
       const key=i+"|"+ci;
       if(kz){if(n)r[sid]={n};else if(cm==="abw")r[sid]={st:"fehlt"};if(r[sid])out.cell[key]={t:n||"fehlt",n:!!n,ka:1};return}
@@ -1553,24 +1580,25 @@ function altPlan(){const g=groupById(ALT.gid),out={obs:[],ka:[],att:[],dup:0,lee
     if(kz&&Object.keys(r).length){const k=c.typ==="ka"?null:c.typ.startsWith("pue:")?"pue":c.typ,b=k==="pue"?c.typ.slice(4):null,t=String(c.dq?c.h:(k?KMAP[k].t:kaL(g)[0])+" "+dDEy(c.d).slice(0,6)).slice(0,80);
       if(db.ka.some(a=>a.gid===g.id&&a.t===t&&a.d===c.d)){out.dup+=Object.keys(r).length;ALT.rows.forEach((x,i)=>{const y=out.cell[i+"|"+ci];if(y)y.dup=true})}else out.ka.push({t,d:c.d,k,b,r})}}
   return out}
-async function altApply(){const g=groupById(ALT?.gid);if(!g||g.arch)return;const P=altPlan(),n=P.obs.length+P.ka.length+P.att.length;
+async function altApply(){const g=groupById(ALT?.gid);if(!g||g.arch)return;const P=altPlan(),n=P.obs.length+P.ka.length+P.att.length+P.rl.length;
   if(!n)return toast("Es gibt nichts zu übernehmen. Prüfe die Arten der Spalten.");
   const D=g.demo?{demo:true}:{},o=P.obs.map(x=>touch({id:uid(),gid:g.id,sid:x.sid,k:x.k,n:x.n,fb:false,d:x.d,t:x.t,...D})),
     k=P.ka.map(x=>touch({id:uid(),gid:g.id,t:x.t,d:x.d,...(x.k?{k:x.k}:{nn:true}),...(x.b?{b:x.b}:{}),r:x.r,...D})),
-    a=P.att.map(x=>touch({id:uid(),gid:g.id,sid:x.sid,d:x.d,st:x.st,...D}));
-  if(![...o.map(okObs),...k.map(okKa),...a.map(okAtt)].every(Boolean))return toast("Das hat nicht geklappt. Bitte die Tabelle prüfen.");
-  db.obs.push(...o);db.ka.push(...k);db.att.push(...a);save();ALT=null;back();
-  const io=new Set(o.map(x=>x.id)),ik=new Set(k.map(x=>x.id)),ia=new Set(a.map(x=>x.id));
-  undoToast(`${o.length+k.length+a.length} Einträge übernommen`,()=>{db.obs=db.obs.filter(x=>!io.has(x.id));db.ka=db.ka.filter(x=>!ik.has(x.id));db.att=db.att.filter(x=>!ia.has(x.id));save();render()},15000)}
+    a=P.att.map(x=>touch({id:uid(),gid:g.id,sid:x.sid,d:x.d,st:x.st,...D})),
+    l=P.rl.map(x=>touch({id:uid(),gid:g.id,t:x.t,art:"s",aus:x.d,bis:null,ct:null,r:x.r,arch:x.d<today()?today():null,...D}));
+  if(![...o.map(okObs),...k.map(okKa),...a.map(okAtt),...l.map(okRl)].every(Boolean))return toast("Das hat nicht geklappt. Bitte die Tabelle prüfen.");
+  db.obs.push(...o);db.ka.push(...k);db.att.push(...a);db.rl.push(...l);save();ALT=null;back();
+  const io=new Set(o.map(x=>x.id)),ik=new Set(k.map(x=>x.id)),ia=new Set(a.map(x=>x.id)),il=new Set(l.map(x=>x.id));
+  undoToast(`${o.length+k.length+a.length+l.length} Einträge übernommen`,()=>{db.obs=db.obs.filter(x=>!io.has(x.id));db.ka=db.ka.filter(x=>!ik.has(x.id));db.att=db.att.filter(x=>!ia.has(x.id));db.rl=db.rl.filter(x=>!il.has(x.id));save();render()},15000)}
 // 0.6.5 (Nick 29.11.2026): Kontrollansicht vor dem Übernehmen, Kürzel × Spalten mit den erkannten Noten
-const altKurz=(c,g)=>c.typ==="imp"?"SoMi":c.typ==="ka"?(g.fach==="Mathe"?"KA":"Prüfung"):c.typ==="att"?"Status":c.typ==="port"?"Heft":c.typ==="praes"?"Präs.":c.typ.startsWith("pue:")?"Überpr.":KMAP[c.typ]?.t||"";
+const altKurz=(c,g)=>c.typ==="rl"?"Studientag":c.typ==="imp"?"SoMi":c.typ==="ka"?(g.fach==="Mathe"?"KA":"Prüfung"):c.typ==="att"?"Status":c.typ==="port"?"Heft":c.typ==="praes"?"Präs.":c.typ.startsWith("pue:")?"Überpr.":KMAP[c.typ]?.t||"";
 function altCheckV(g,top){const P=altPlan(),cs=ALT.cols.map((c,ci)=>[c,ci]).filter(([c])=>c.typ!=="skip"&&okDate(c.d)),ms=msOf(g),ri=ms.map(s=>[s,ALT.asg.indexOf(s.id)]).filter(([,i])=>i>=0),ohne=ALT.rows.length-ri.length;
-  const cell=x=>!x?`<td class="num muted">–</td>`:`<td class="num${x.dup?" muted":""}"${x.dup?' title="schon vorhanden"':""}>${x.n?hid(esc(nTxt(x.t))):esc(x.t)}${x.dup?"*":""}</td>`;
+  const cell=x=>!x?`<td class="num muted">–</td>`:`<td class="num${x.dup?" muted":""}"${x.dup?' title="schon vorhanden"':""}>${x.n?hid(esc(nTxt(x.t))):x.t==="abgegeben"?'<span aria-label="abgegeben">✓</span>':esc(x.t)}${x.dup?"*":""}</td>`;
   return top+`<div class="between" style="flex-wrap:wrap;gap:6px"><b>5. Kontrolle</b><span class="row" style="gap:6px">${nmBtn()}${ssBtn()}</span></div>
   <p class="small muted" style="margin:6px 0 10px">So übernimmt SoMi die Tabelle. Zeilen: Kürzel. Spalten: Überschrift, Art und Datum. Noch ist nichts gespeichert.</p>
   <div class="card" style="padding:6px 4px;overflow-x:auto"><table class="tbl" style="cursor:default"><thead><tr><th>Kürzel</th>${cs.map(([c])=>`<th class="num" style="white-space:normal;min-width:3.6em;vertical-align:bottom">${esc(String(c.h).slice(0,14))}<br><span style="font-weight:400">${[altKurz(c,g)!==c.h?esc(altKurz(c,g)):"",c.dq?dDEy(c.d).slice(0,6):""].filter(Boolean).join("<br>")}</span></th>`).join("")}</tr></thead>
   <tbody>${ri.map(([s,i])=>`<tr style="cursor:default"><th scope="row"><span class="code">${esc(s.code)}</span>${nm(s)}</th>${cs.map(([,ci])=>cell(P.cell[i+"|"+ci])).join("")}</tr>`).join("")}</tbody></table></div>
-  <p class="small" style="margin:8px 0">${P.obs.length} Noten in der Sonstigen Mitarbeit · ${P.ka.length} ${kaL(g)[1]} oder Leistungen${g.fach==="Sport"?` · ${P.att.length} Stundenstatus`:""}${P.dup?` · ${P.dup} schon vorhanden (*), wird übersprungen`:""}${ohne?` · ${ohne} ${ohne===1?"Zeile":"Zeilen"} ohne Kürzel, nicht übernommen`:""}</p>
+  <p class="small" style="margin:8px 0">${P.obs.length} Noten in der Sonstigen Mitarbeit · ${P.ka.length} ${kaL(g)[1]} oder Leistungen${g.fach==="Sport"?` · ${P.att.length} Stundenstatus`:""}${P.rl.length?` · ${P.rl.length} Studientag${P.rl.length===1?"":"e"} (✓ = abgegeben, zählt nicht zur Note)`:""}${P.dup?` · ${P.dup} schon vorhanden (*), wird übersprungen`:""}${ohne?` · ${ohne} ${ohne===1?"Zeile":"Zeilen"} ohne Kürzel, nicht übernommen`:""}</p>
   ${ms.length>ri.length?`<p class="small muted" style="margin:0 0 8px">Ohne Zeile in der Tabelle: ${ms.filter(s=>!ALT.asg.includes(s.id)).map(s=>esc(s.code)).join(", ")}</p>`:""}
   <p class="small muted" style="margin:0 0 10px">„fehlt“: bei Klassenarbeit oder Leistung nicht mitgeschrieben bzw. nicht abgegeben. Du kannst die Übernahme danach 15 Sekunden lang rückgängig machen. Vorher eine Sicherung speichern ist gut.</p>
   <div class="duo"><button class="btn" onclick="ALT.chk=false;render();window.scrollTo(0,0)">‹ Ändern</button><button class="btn pri" onclick="altApply()">Übernehmen</button></div>`}
@@ -1595,9 +1623,9 @@ function altV(){const g=groupById(view.alt);if(!g||g.arch){view={tab:view.tab,gr
       <div class="row" style="gap:8px"><span class="small muted">Datum</span><input type="date" style="width:auto;flex:1" aria-label="Datum für ${esc(c.h)}" value="${esc(c.d)}" onchange="if(okDate(this.value)){ALT.cols[${i}].d=this.value;render()}"${c.typ==="skip"?" disabled":""}></div></div>${c.dq&&c.typ!=="skip"?`<p class="small muted" style="margin:4px 0 0">Kein Datum in der Überschrift: bitte prüfen.</p>`:""}</div>`}).join("")}</div>
   ${Object.keys(codes).length?`<div class="card"><b>4. Kürzel in den Zellen</b><p class="small muted" style="margin:4px 0 8px">${g.fach==="Sport"?"Im Sport wird daraus der Stundenstatus. „Gefehlt“ heißt bei Prüfungen „fehlt“.":"„Gefehlt“ heißt bei Klassenarbeiten und Leistungen „fehlt“. „Note 6“ trägt eine 6 ein, z. B. für ein fehlendes Heft."}</p>
     ${Object.entries(codes).map(([k,nn])=>`<div class="row" style="margin:6px 0"><span class="grow"><b>${esc(k)}</b> <span class="small muted">(${nn}×)</span></span><select style="width:auto;font-size:16px" aria-label="Bedeutung von ${esc(k)}" onchange="ALT.cm[${ja(k)}]=this.value;render()">${Object.entries(ALTCODE).filter(([v])=>g.fach==="Sport"||v===""||v==="abw"||v==="n6").map(([v,t])=>opt(v,ALT.cm[k]||"",t)).join("")}</select></div>`).join("")}</div>`:""}
-  <div class="card"><b>Zusammenfassung</b><p class="small" style="margin:6px 0">${P.obs.length} Noten in der Sonstigen Mitarbeit · ${P.ka.length} ${kaL(g)[1]} oder Leistungen${g.fach==="Sport"?` · ${P.att.length} Stundenstatus`:""}${P.dup?` · ${P.dup} schon vorhanden, wird übersprungen`:""}</p>
+  <div class="card"><b>Zusammenfassung</b><p class="small" style="margin:6px 0">${P.obs.length} Noten in der Sonstigen Mitarbeit · ${P.ka.length} ${kaL(g)[1]} oder Leistungen${g.fach==="Sport"?` · ${P.att.length} Stundenstatus`:""}${P.rl.length?` · ${P.rl.length} Studientag${P.rl.length===1?"":"e"}`:""}${P.dup?` · ${P.dup} schon vorhanden, wird übersprungen`:""}</p>
     <p class="small muted" style="margin:0 0 10px">„Übernommene Note“ ist ein eigenes Kriterium. Sein Gewicht stellst du unter Einstellungen → Noten berechnen ein (Start 1×).</p>
-    <div class="duo"><button class="btn" onclick="ALT={gid:${ja(g.id)},txt:ALT.txt};render()">Neu einfügen</button><button class="btn pri" onclick="if(!altPlan().obs.length&&!altPlan().ka.length&&!altPlan().att.length)return toast('Es gibt nichts zu übernehmen. Prüfe die Arten der Spalten.');ALT.chk=true;render();window.scrollTo(0,0)">Kontrolle ›</button></div></div>`}
+    <div class="duo"><button class="btn" onclick="ALT={gid:${ja(g.id)},txt:ALT.txt};render()">Neu einfügen</button><button class="btn pri" onclick="if(!altPlan().obs.length&&!altPlan().ka.length&&!altPlan().att.length&&!altPlan().rl.length)return toast('Es gibt nichts zu übernehmen. Prüfe die Arten der Spalten.');ALT.chk=true;render();window.scrollTo(0,0)">Kontrolle ›</button></div></div>`}
 
 /* ===== Einstellungen ===== */
 // 0.5.11: Einstellungen mit zwei Unterseiten. Einrichtungs-Markierungen (lock, backup, demo) öffnen „Sperre und Daten“.

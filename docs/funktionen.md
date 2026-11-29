@@ -2,6 +2,10 @@
 
 Hinweis: Die Abschnitte unten beschreiben den Stand ab 0.4.10. Neuere Änderungen stehen im folgenden Abschnitt und in `AENDERUNGEN.md`. Weicht der Code ab, gilt der Code.
 
+## Neu in 0.6.6 (29.11.2026)
+- **Studientage:** Lerngruppe → „+ Studientag“. Kürzel antippen = Aufgaben abgegeben (✓). Titel und Datum unter „Bearbeiten“. Liegt bei den Rückläufen (Art „Studientag“), zählt nicht zur Note, erscheint nicht als Hinweis auf „Heute“. Steht im PDF pro Kürzel und in der Notenliste. Beim Import alter Noten wird eine Spalte „Studientag“ übernommen.
+- **PDF pro Kürzel:** eigener Abschnitt für gesonderte Leistungen (Präsentation, Mappe, Heft, Übung bzw. punktuelle Überprüfungen).
+
 ## Neu in 0.6.4 (29.11.2026)
 - **Alte Noten einfügen** (Lerngruppe → Leistungen und Listen): Tabelle kopieren und einfügen oder CSV wählen. Eine Zeile je Kind (erste Spalte Vorname, Kürzel oder Nummer), eine Spalte je Datum oder Leistung. Zuordnung über Namensliste, Kürzel oder Reihenfolge. Arten: SoMi „Übernommene Note“ oder ein Kriterium, Klassenarbeit/Prüfung nur mit Note, Präsentation, Portfolio/Heft, punktuelle Überprüfung, im Sport nur Stundenstatus. Datum aus der Überschrift (Jahr aus dem Schuljahr). Spalte ohne Überschrift mit p/m = Tendenz zur Spalte davor. Kürzel wie f, na, v: gefehlt bzw. sportunfähig (änderbar). Doppelte werden übersprungen. Ab 0.6.5 zeigt „Kontrolle ›“ vorher alle erkannten Noten als Tabelle Kürzel × Spalten; erst „Übernehmen“ speichert.
 - **Notenliste (PDF)** (Lerngruppe → Auswerten): Querformat, Einzelnoten je Überprüfung und gesonderter Leistung (Schalter), leere Spalten zum Eintragen, Namen nur per Schalter. Dieselbe Karte steht weiter in der Übersicht.
