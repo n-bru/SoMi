@@ -8,6 +8,7 @@ Hinweis: Die Abschnitte unten beschreiben den Stand ab 0.4.10. Neuere Änderunge
 
 ## Neu in 0.6.6 (29.11.2026)
 - **Studientage:** Lerngruppe → „+ Studientag“. Kürzel antippen = Aufgaben abgegeben (✓). Titel und Datum unter „Bearbeiten“. Liegt bei den Rückläufen (Art „Studientag“), zählt nicht zur Note, erscheint nicht als Hinweis auf „Heute“. Steht im PDF pro Kürzel und in der Notenliste. Beim Import alter Noten wird eine Spalte „Studientag“ übernommen.
+- **Arbeitsorte (ab 0.6.10, nur Mathe):** Lerngruppe → Erfassen → „Arbeitsorte“. Oben Ort wählen (Flur, Treppenhaus, Bibliothek, Sofa, Stehpult, Kopfhörer), dann Kürzel antippen. „Klasse“ holt zurück. Danach „✗ klappt nicht“ wählen und antippen, bei wem es nicht geklappt hat. Jede Kachel zeigt unten, wo es früher nicht geklappt hat (z. B. „✗ Fl2“), über alle Lerngruppen. Ist der gewählte Ort darunter, ist die Kachel gestrichelt gelb, beim Zuweisen kommt ein Hinweis. Ein Eintrag je Lerngruppe und Tag (Datum oben änderbar), „Verlauf“ zeigt frühere Tage. „Orte anpassen“: umbenennen, Kurzform, ausschalten (bleibt im Verlauf lesbar), neue Orte (max. 12). Kürzel-Seite: Karte „Arbeitsorte“. Zählt nicht zur Note, nicht im PDF. Daten: `db.ao`, `db.orte`, geprüft mit `okAo`/`okOrte`.
 - **PDF pro Kürzel:** eigener Abschnitt für gesonderte Leistungen (Präsentation, Mappe, Heft, Übung bzw. punktuelle Überprüfungen).
 
 ## Neu in 0.6.4 (29.11.2026)

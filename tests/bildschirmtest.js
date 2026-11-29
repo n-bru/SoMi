@@ -45,6 +45,7 @@ const ANSICHTEN=[
   {name:"noten-berechnen",titel:"Noten berechnen",js:`go({tab:"profil",sub:"noten"})`,voll:true},
   {name:"sperre-daten",titel:"Sperre und Daten",js:`go({tab:"profil",sub:"sich"})`,voll:true},
   // 0.5.13 ergänzt: Diese Ansichten fehlten, so blieb ein Überlauf in der Klassenarbeiten-Liste unbemerkt.
+  {name:"arbeitsorte",titel:"Arbeitsorte",js:`AO={d:today(),m:"fl"};go({tab:"gruppen",group:${GM}.id,ao:${GM}.id})`,erf:true},
   {name:"ka-liste",titel:"Klassenarbeiten",js:`go({tab:"gruppen",group:${GM}.id,ka:${GM}.id})`,voll:true},
   {name:"gesondert",titel:"Präsentation, Heft, Übung",js:`go({tab:"gruppen",group:${GM}.id,ka:${GM}.id,plm:true})`,voll:true},
   {name:"ruecklauf",titel:"Rückläufe",js:`go({tab:"gruppen",group:${GM}.id,rl:${GM}.id})`,voll:true},

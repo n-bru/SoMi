@@ -177,6 +177,16 @@ body.erf .stgrid .btn{min-height:52px}
 .tiles.kz{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}.ein .tiles.kz .tile{min-height:40px;padding:2px 4px;gap:3px;justify-content:center}.ein .tiles.kz .tile .kic{width:18px;height:18px;font-size:.75rem}.ein .tiles.kz .tile .code{font-size:.95rem}.tiles.kz .tile .tag{right:2px;bottom:1px;font-size:.58rem;padding:0 3px}.tiles.kz .tile .done{top:0;right:3px;font-size:.75rem}
 .pad.st.sto{grid-template-columns:repeat(4,1fr) .8fr}.pad.st.sto .stx{border-style:dashed;background:var(--card);font-weight:700}.ein .pad.st.sto .stx span{color:var(--ink)}
 .chips.one.k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.chips.one.k4 button{padding:2px 2px;font-size:.74rem;line-height:1.1;min-height:40px;hyphens:manual}
+/* 0.6.10: Arbeitsorte */
+.aopk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 6px}.aopk button{min-height:40px;padding:2px 2px;font-size:.78rem;line-height:1.1;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){.aopk button{font-size:.72rem}}
+.aopk .aox{border-style:dashed;border-color:var(--sig)}.aopk .aox.on{background:var(--news);border:2px solid var(--sig);color:var(--ink)}
+.aost{margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stg.aog{flex:1 1 auto!important;min-height:0;grid-auto-rows:minmax(0,78px);align-content:start}.aog button{min-height:0!important;height:100%;line-height:1.1;gap:1px}
+.aog .ort{font-size:.66rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aog .fr{font-size:.62rem;font-weight:700;background:var(--news);color:var(--ink);border-radius:6px;padding:0 3px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.aog button.warn{border:2px dashed var(--sig)}.aog button.bad{background:var(--news);color:var(--ink);border:2px solid var(--sig)}
+.aobot{gap:6px;margin-top:6px}.aobot .btn{flex:1;min-height:40px;padding:6px 8px}
 .jump{display:none}.three.m4{grid-template-columns:.55fr 1fr 1fr 1.15fr}
 @media (min-width:700px) and (min-height:800px){.mxw{--mxr:136px}.mx button[data-s]{font-size:1.35rem}.mx .seqk{font-size:.95rem}.mxh span{font-size:.8rem}
   .jump{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.jump button{min-width:52px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:.85rem}.jump .ok{background:var(--accs)}.jump .ab{border-style:dashed;color:var(--muted)}.jump .cu{outline:3px solid var(--sig);outline-offset:1px}}
@@ -210,7 +220,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.9",SOMI_STAND="29.11.2026";
+const SOMI_VERSION="0.6.10",SOMI_STAND="29.11.2026";
 const KEY="somi-v1";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -219,7 +229,7 @@ const FRIST_JAHRE=5; // VO-DV I § 9 Abs. 1: „alle übrigen Daten“, ab Ende 
 let db;
 // Mit App-Sperre liegt im Speicher nur ein verschlüsselter Umschlag {somiEnc,salt,iv,ct}; db bleibt bis zum Entsperren leer
 let ENCWAIT=null,LKEY=null;
-const leer=()=>({v:1,sus:[],groups:[],obs:[],att:[],ka:[],asv:[],rl:[],del:[]});
+const leer=()=>({v:1,sus:[],groups:[],obs:[],att:[],ka:[],asv:[],rl:[],ao:[],del:[]});
 /* 0.5.10: Die Daten liegen in IndexedDB statt im Browserspeicher (localStorage hat nur etwa 5 MB, und Beta und Hauptversion teilen ihn).
    Gespeichert wird derselbe Text wie vorher (verschlüsselter Umschlag oder JSON). Alte Daten zieht SoMi beim ersten Start einmal um
    und löscht die alte Kopie erst, wenn die neue nachweislich gelesen werden kann. Geht IndexedDB nicht, bleibt alles im localStorage. */
@@ -237,7 +247,7 @@ async function load(){let t=null;
   migrate()}
 /* 0.5.10: Einträge, die die Prüfung nicht bestehen, werden nicht mehr gelöscht, sondern in db.quar zurückgelegt (mit Sicherung).
    Bei jedem Start werden sie erneut geprüft und kommen zurück, sobald sie wieder gültig sind (z. B. nach einer Korrektur in SoMi). */
-const LISTEN={sus:okSus,groups:okGroup,obs:okObs,att:okAtt,ka:okKa,asv:okAsv,rl:okRl};
+const LISTEN={sus:okSus,groups:okGroup,obs:okObs,att:okAtt,ka:okKa,asv:okAsv,rl:okRl,ao:okAo};
 function migrate(){if(!db||!Array.isArray(db.sus)||!Array.isArray(db.groups))db={...leer(),...(db&&typeof db==="object"&&!Array.isArray(db)?db:{}),sus:Array.isArray(db?.sus)?db.sus:[],groups:Array.isArray(db?.groups)?db.groups:[]};
   db.del??=[];for(const k in LISTEN)if(!Array.isArray(db[k]))db[k]=[];
   const q=(Array.isArray(db.quar)?db.quar:[]).filter(x=>x&&Object.hasOwn(LISTEN,x.a));let neu=0;
@@ -274,7 +284,7 @@ const okStr=(s,n=4000)=>s==null||typeof s==="string"&&s.length<=n,okNum=v=>v==nu
 const okSY=s=>typeof s==="string"&&/^\d{4}\/\d{2}$/.test(s);
 function okSus(s){try{return !!s&&okId(s.id)&&typeof s.code==="string"&&s.code.length<=40&&okStr(s.cls,20)&&okStr(s.icon,16)&&Object.hasOwn(PROFILE,s.profil||"r")&&okStr(s.na,2000)&&(s.zdNote==null||typeof s.zdNote==="boolean")&&(s.kl==null||typeof s.kl==="boolean")&&okLez(s.lez)&&okLezAus(s.lezAus)&&okNum(s.upd)}catch(e){return false}}
 function okGroup(g){try{return !!g&&okId(g.id)&&FAECHER.includes(g.fach)&&okStr(g.cls,20)&&Object.hasOwn(KURSE,g.kurs||"-")&&okSY(g.sy)&&Array.isArray(g.members)&&g.members.length<=60&&g.members.every(okId)&&(g.arch==null||okDate(g.arch))&&(g.lastK==null||Object.hasOwn(KMAP,g.lastK))&&(g.lastKs==null||Array.isArray(g.lastKs)&&g.lastKs.length<=12&&g.lastKs.every(k=>Object.hasOwn(KMAP,k)))&&(g.lastM==null||Object.hasOwn(AMAP,g.lastM))&&okNum(g.upd)}catch(e){return false}}
-const okSetting={theme:t=>["system","light","dark"].includes(t),fs:f=>["m","l","xl"].includes(f),hausa:v=>typeof v==="boolean",werkz:v=>typeof v==="boolean",stw:v=>okStw(v),kgw:v=>okKgw(v),kaTend:v=>typeof v==="boolean",kaw:v=>okKaw(v)};
+const okSetting={theme:t=>["system","light","dark"].includes(t),fs:f=>["m","l","xl"].includes(f),hausa:v=>typeof v==="boolean",werkz:v=>typeof v==="boolean",stw:v=>okStw(v),kgw:v=>okKgw(v),kaTend:v=>typeof v==="boolean",kaw:v=>okKaw(v),orte:v=>okOrte(v)};
 const susById=id=>db.sus.find(s=>s.id===id);
 const groupById=id=>db.groups.find(g=>g.id===id);
 const gName=g=>`${g.cls} ${g.fach}${g.kurs&&g.kurs!=="-"?" "+g.kurs:""}`;
@@ -1084,6 +1094,71 @@ async function rlArch(on){const a=rlById(view.rld);if(!a)return;
   a.arch=on?today():null;touch(a);save();render();toast(on?"Abgeschlossen":"Wieder offen")}
 async function rlDel(){const a=rlById(view.rld);if(!a)return;if(!await ask(`„${a.t}“ löschen?`,{ok:"Löschen",danger:true}))return;
   db.rl=db.rl.filter(x=>x.id!==a.id);db.del.push(a.id);save();back();undoToast("Liste gelöscht",()=>{db.del=db.del.filter(x=>x!==a.id);db.rl.push(touch(a));save();render()})}
+/* ===== Arbeitsorte (ab 0.6.10, Nicks Wunsch 29.11.2026) =====
+   Pro Lerngruppe und Tag ein Eintrag db.ao=[{id,gid,d,r:{sid:{o,x}},upd}]. o = Ort aus db.orte, x = 1 heißt „hat nicht geklappt“.
+   Ohne Eintrag arbeitet das Kind im Klassenraum. Zählt nicht zur Note. Beim Zuweisen zeigt jede Kachel, wo es früher nicht geklappt hat
+   (alle Lerngruppen, ohne den gerade offenen Tag). Orte: db.orte=[{id,k,a,aus}], k = Name auf dem Knopf, a = Kurzform auf der Kachel. */
+const ORTE0=[["fl","Flur","Fl"],["tr","Treppenhaus","Tr"],["bib","Bibliothek","Bib"],["so","Sofa","So"],["sp","Stehpult","St"],["kh","Kopfhörer","Kh"]].map(([id,k,a])=>({id,k,a}));
+function okOrte(v){try{return Array.isArray(v)&&v.length>=1&&v.length<=12&&new Set(v.map(o=>o?.id)).size===v.length&&v.some(o=>!o.aus)
+  &&v.every(o=>!!o&&typeof o==="object"&&okId(o.id)&&typeof o.k==="string"&&o.k.trim().length>0&&o.k.length<=16&&typeof o.a==="string"&&o.a.trim().length>0&&o.a.length<=4&&(o.aus==null||typeof o.aus==="boolean"))}catch(e){return false}}
+const orte=()=>okOrte(db.orte)?db.orte:ORTE0;
+const ortById=id=>orte().find(o=>o.id===id);
+const ortK=id=>ortById(id)?.k||"Ort gelöscht",ortA=id=>ortById(id)?.a||"?";
+function okAoR(r){return !!r&&typeof r==="object"&&!Array.isArray(r)&&Object.keys(r).length<=60&&Object.entries(r).every(([k,x])=>okId(k)&&!!x&&typeof x==="object"&&!Array.isArray(x)&&okId(x.o)&&(x.x==null||x.x===1)&&Object.keys(x).every(y=>y==="o"||y==="x"))}
+function okAo(a){try{return !!a&&okId(a.id)&&okId(a.gid)&&okDate(a.d)&&okAoR(a.r)&&okNum(a.upd)}catch(e){return false}}
+const aoDay=(gid,d)=>db.ao.find(a=>a.gid===gid&&a.d===d);
+function aoFail(sid,skip){const m={};for(const a of db.ao){if(a===skip)continue;const x=a.r[sid];if(x?.x)m[x.o]=(m[x.o]||0)+1}return m}
+let AO={d:null,m:null};
+const aoM0=()=>orte().find(o=>!o.aus)?.id||"kl";
+function aoOpen(gid){if(!groupById(gid))return;AO={d:today(),m:aoM0()};go({tab:view.tab,group:gid,ao:gid})}
+function aoV(){const g=groupById(view.ao);if(!g){view={tab:view.tab,group:view.ao};return groupV()}
+  if(!AO.d)AO={d:today(),m:aoM0()};const act=orte().filter(o=>!o.aus);if(AO.m!=="kl"&&AO.m!=="x"&&!act.some(o=>o.id===AO.m))AO.m=act[0]?.id||"kl";
+  const ro=!!g.arch,ms=msOf(g),a=aoDay(g.id,AO.d),r=a?.r||{},nr=x=>(x.code.match(/(\d+)\D*$/)||[,x.code])[1];
+  const n=Object.keys(r).filter(k=>g.members.includes(k)).length,nx=Object.entries(r).filter(([k,x])=>x.x&&g.members.includes(k)).length;
+  const chip=(id,t,c="")=>`<button class="${c}${AO.m===id?" on":""}" aria-pressed="${AO.m===id}" onclick="aoMode(${ja(id)})">${t}</button>`;
+  const pl=AO.m!=="kl"&&AO.m!=="x"?AO.m:null;
+  const hint=AO.m==="x"?"Antippen, bei wem es nicht geklappt hat":AO.m==="kl"?"Antippen: zurück in den Klassenraum":`Antippen: arbeitet hier (${esc(ortK(AO.m))})`;
+  const tile=s=>{const x=r[s.id],f=aoFail(s.id,a),fo=Object.keys(f),warn=pl&&f[pl]&&x?.o!==pl;
+    const lab=`${s.code}${x?", "+ortK(x.o):""}${x?.x?", hat nicht geklappt":""}${fo.length?", früher nicht geklappt: "+fo.map(o=>ortK(o)+(f[o]>1?` ${f[o]}-mal`:"")).join(", "):""}`;
+    return `<button class="${x?"on":""}${x?.x?" bad":""}${warn?" warn":""}" aria-label="${esc(lab)}" ${ro?"disabled":`onclick="aoTap(${ja(s.id)})"`}><b>${esc(nr(s))}</b>${NSHOW&&NAMES[s.id]?`<span class="nm">${esc(NAMES[s.id])}</span>`:""}<span class="ort">${x?esc(ortK(x.o)):"&nbsp;"}</span>${fo.length?`<span class="fr">✗ ${fo.map(o=>esc(ortA(o))+(f[o]>1?f[o]:"")).join(" ")}</span>`:""}${x?.x?`<span aria-hidden="true">✗</span>`:""}</button>`};
+  return `${erHd(g,"Arbeitsorte",false)}
+  <div class="row" style="gap:6px;margin:0 0 6px"><b class="grow" style="font-size:1.05rem">Arbeitsorte</b><input type="date" aria-label="Datum" style="width:auto" max="${today()}" value="${AO.d}" onchange="aoDate(this.value)"></div>
+  ${ro?"":`<div class="pick aopk" role="group" aria-label="Ort wählen">${act.map(o=>chip(o.id,esc(o.k))).join("")}${chip("kl","Klasse")}${chip("x","✗ klappt nicht","aox")}</div>`}
+  <p class="small aost"><b>${n} außerhalb${nx?` · ${nx} ✗`:""}</b> <span class="muted">· ${ro?"nur lesbar":hint}</span></p>
+  <div class="stg aog">${ms.map(tile).join("")||`<span class="muted">Noch niemand in dieser Gruppe.</span>`}</div>
+  <div class="row aobot"><button class="btn" onclick="aoHist()">Verlauf</button>${ro?"":`<button class="btn" onclick="aoOrte()">Orte anpassen</button>`}</div>`}
+function aoMode(m){if(m!=="kl"&&m!=="x"&&!ortById(m))return;AO.m=m;render()}
+function aoDate(v){if(okDate(v)&&v<=today())AO.d=v;render()}
+function aoTap(sid){const g=groupById(view.ao);if(!g||g.arch||!g.members.includes(sid))return;let a=aoDay(g.id,AO.d);const x=a?.r[sid];
+  if(AO.m==="x"){if(!x)return toast("Wähle zuerst einen Ort für dieses Kürzel.");if(x.x)delete x.x;else x.x=1}
+  else if(AO.m==="kl"){if(!x)return;delete a.r[sid]}
+  else{if(!ortById(AO.m))return;if(x&&x.o===AO.m)delete a.r[sid];
+    else{if(!a){a={id:uid(),gid:g.id,d:AO.d,r:{},...(g.demo?{demo:true}:{})};db.ao.push(a)}a.r[sid]={o:AO.m};
+      const k=aoFail(sid,a)[AO.m];if(k)toast(`${susById(sid)?.code||""}: ${ortK(AO.m)} hat schon ${k===1?"einmal":k+"-mal"} nicht geklappt.`)}}
+  touch(a);if(!Object.keys(a.r).length){db.ao=db.ao.filter(y=>y!==a);db.del.push(a.id)}save();render()}
+function aoHist(){const g=groupById(view.ao);if(!g)return;const l=db.ao.filter(a=>a.gid===g.id).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,40);
+  const li=a=>{const v=Object.entries(a.r).filter(([k])=>g.members.includes(k)),nx=v.filter(([,x])=>x.x).length;
+    return `<button class="card tap row" style="margin:4px 0;width:100%" data-d="${esc(a.d)}"><div class="grow" style="text-align:left"><b>${dDEy(a.d)}</b><div class="small muted">${v.length} außerhalb${nx?` · ${nx} nicht geklappt: ${v.filter(([,x])=>x.x).map(([k,x])=>esc(susById(k)?.code||"")+" ("+esc(ortK(x.o))+")").join(", ")}`:""}</div></div><span class="muted" aria-hidden="true">›</span></button>`};
+  return dlg(`<p style="font-weight:700;font-size:1.05rem;margin:0 0 8px">Verlauf Arbeitsorte</p>
+  <div style="max-height:60vh;overflow-y:auto">${l.length?l.map(li).join(""):`<p class="small muted">Noch keine Einträge.</p>`}</div>
+  <p class="small muted" style="margin:8px 0 12px">Antippen öffnet den Tag. Zählt nicht zur Note.</p><button class="btn block" data-a="0">Schließen</button>`,(el,done)=>{
+    el.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>done(b.dataset.d));el.querySelector('[data-a="0"]').onclick=()=>done(null)}).then(d=>{if(okDate(d)){AO.d=d;render()}})}
+function aoOrte(){const l=orte().map(o=>({...o}));for(let i=l.length;i<Math.min(12,l.length+2);i++)l.push({id:"",k:"",a:"",aus:false});
+  const row=(o,i)=>`<div class="row" style="gap:6px;margin:6px 0"><input data-k="${i}" maxlength="16" value="${esc(o.k)}" aria-label="Ort ${i+1}" placeholder="${o.id?"":"Neuer Ort"}" style="flex:1;min-width:0"><input data-s="${i}" maxlength="4" value="${esc(o.a)}" aria-label="Kurzform Ort ${i+1}" placeholder="kurz" style="width:68px;flex:none"><label class="row small" style="margin:0;gap:4px;flex:none"><input type="checkbox" data-on="${i}" ${o.aus?"":"checked"} style="width:auto">an</label></div>`;
+  return dlg(`<p style="font-weight:700;font-size:1.05rem;margin:0 0 4px">Orte anpassen</p>
+  <p class="small muted" style="margin:0 0 6px">Name auf dem Knopf, Kurzform auf der Kachel. Ausgeschaltete Orte bleiben im Verlauf lesbar.</p>
+  <div style="max-height:55vh;overflow-y:auto">${l.map(row).join("")}</div>
+  <div class="duo" style="margin-top:12px"><button class="btn" data-a="0">Abbrechen</button><button class="btn pri" data-a="1">Speichern</button></div>`,(el,done)=>{
+    el.querySelector('[data-a="0"]').onclick=()=>done(null);
+    el.querySelector('[data-a="1"]').onclick=()=>done(l.map((o,i)=>({id:o.id,k:el.querySelector(`[data-k="${i}"]`).value.trim().slice(0,16),a:el.querySelector(`[data-s="${i}"]`).value.trim().slice(0,4),aus:!el.querySelector(`[data-on="${i}"]`).checked})))}).then(v=>{
+    if(!v)return;const out=[];for(const o of v){if(!o.k){if(o.id)return toast("Jeder Ort braucht einen Namen. Ausschalten statt leeren.");continue}
+      nmWarn(o.k);out.push({id:o.id||uid(),k:o.k,a:o.a||o.k.slice(0,2),...(o.aus?{aus:true}:{})})}
+    if(!okOrte(out))return toast("Bitte die Orte prüfen. Mindestens ein Ort muss an sein.");db.orte=out;save();render();toast("Orte gespeichert")})}
+// Kürzel-Seite: Arbeitsorte über alle Lerngruppen
+function aoSusCard(s){const l=db.ao.filter(a=>a.r[s.id]);if(!l.length)return "";const m={};
+  for(const a of l){const x=a.r[s.id],e=m[x.o]??={n:0,f:0,last:""};e.n++;if(x.x){e.f++;if(a.d>e.last)e.last=a.d}}
+  return `<div class="card"><b>Arbeitsorte</b><p class="small muted" style="margin:4px 0 0">Zählt nicht zur Note.</p><ul class="obsl">${Object.entries(m).sort((x,y)=>y[1].f-x[1].f||y[1].n-x[1].n).map(([o,e])=>`<li><div class="grow"><b>${esc(ortK(o))}</b> · ${e.n}-mal${e.f?`<br><span class="small">✗ ${e.f}-mal nicht geklappt, zuletzt ${dDEy(e.last)}</span>`:""}</div></li>`).join("")}</ul></div>`}
+function demoAo(g){const m=g.members,r={[m[0]]:{o:"kh"},[m[1]]:{o:"fl",x:1},[m[3]]:{o:"bib"},[m[6]]:{o:"tr",x:1}};return touch({id:uid(),gid:g.id,d:daysAgo(7),r,demo:true})}
 function rlHint(gids){const l=db.rl.filter(a=>!a.arch&&a.art!=="s"&&gids.includes(a.gid)).map(a=>[a,rlSt(a)]).filter(([,s])=>s.open.length+s.teil.length);if(!l.length)return "";
   return `<div class="rlbox">${l.map(([a,s])=>`<button class="card tap rlrow" onclick="go({tab:'heute',group:${ja(a.gid)},rl:${ja(a.gid)},rld:${ja(a.id)}})"><span class="grow"><span class="muted">Rücklauf</span> <b>${esc(a.t)}</b> <span class="${rlLate(a)?"late":"muted"}">${esc(gName(groupById(a.gid)))} · ${s.open.length+s.teil.length} offen${a.bis?` · bis ${dDEy(a.bis).slice(0,6)}`:""}</span></span><span aria-hidden="true" class="muted">›</span></button>`).join("")}</div>`}
 function demoRl(g){const r={};g.members.forEach((id,i)=>{if(i<4)r[id]={st:"ok"};else if(i===5)r[id]={st:"teil",pc:500}});
@@ -1098,19 +1173,20 @@ gruppen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 profil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1"/></svg>'};
 function renderNav(){$("#nav").innerHTML=[["heute","Heute"],["gruppen","Lerngruppen"],["profil","Einstellungen"]].map(([k,t])=>`<button class="${view.tab===k?"on":""}" ${view.tab===k?'aria-current="page"':""} onclick="navTo('${k}')">${ICON[k].replace("<svg ",'<svg aria-hidden="true" ')}${t}</button>`).join("")}
 // Verlauf der Ansichten: „Zurück“ führt dorthin, wo man herkam
-let HIST=[];const vkey=v=>JSON.stringify([v.sub,v.tab,v.group,v.sus,v.erf,v.ov,v.ka,!!v.plm,v.kad,!!v.kae,v.names,v.rl,v.rld,!!v.imp,v.kl,v.nkl,!!v.att,v.std,v.stdd,v.alt,v.nl]);
+let HIST=[];const vkey=v=>JSON.stringify([v.sub,v.tab,v.group,v.sus,v.erf,v.ov,v.ka,!!v.plm,v.kad,!!v.kae,v.names,v.rl,v.rld,!!v.imp,v.kl,v.nkl,!!v.att,v.std,v.stdd,v.alt,v.nl,v.ao]);
 function go(v){const i=HIST.findIndex(h=>vkey(h)===vkey(v));if(i>=0)HIST.length=i;else if(view&&vkey(view)!==vkey(v))HIST.push(view);view=v;render();window.scrollTo(0,0)}
 function back(){view=HIST.pop()||{tab:view.tab};render();window.scrollTo(0,0)}
 function navTo(k){HIST=[];go({tab:k})}
 // Innere Listen (Kürzel bei „Einzeln“) behalten ihre Scrollposition, wenn dieselbe Ansicht neu gezeichnet wird
 let SKEY=null;
 function render(){if(WIPED)return; // gesperrt: Ansicht bleibt stehen, bis entsperrt ist
-  renderNav();const a=$("#app"),sk=vkey(view)+"|"+ER.mode,sp=SKEY===sk?[...a.querySelectorAll(".tilew")].map(e=>e.scrollTop):[];SKEY=sk;document.body.classList.toggle("erf",!!(view.erf||view.kae&&view.kad));applyFs();
+  renderNav();const a=$("#app"),sk=vkey(view)+"|"+ER.mode,sp=SKEY===sk?[...a.querySelectorAll(".tilew")].map(e=>e.scrollTop):[];SKEY=sk;document.body.classList.toggle("erf",!!(view.erf||view.ao||view.kae&&view.kad));applyFs();
   if(view.imp)a.innerHTML=importV();
   else if(view.alt)a.innerHTML=altV();
   else if(view.nl)a.innerHTML=nlV();
   else if(view.names||view.nkl)a.innerHTML=namesV();
   else if(view.erf)a.innerHTML=erfV();
+  else if(view.ao)a.innerHTML=aoV();
   else if(view.rld)a.innerHTML=rlV();
   else if(view.rl)a.innerHTML=rlListV();
   else if(view.kad&&view.kae)a.innerHTML=kaeV();
@@ -1246,7 +1322,7 @@ function groupV(){const g=groupById(view.group);if(!g){view={tab:"gruppen"};retu
   ${ro?`<div class="card" style="border:2px solid var(--line)"><b>Archiviert am ${dDEy(g.arch)}</b><p class="small" style="margin:6px 0">Aufbewahren bis ${dDEy(keepUntil(g))}. Danach fragt SoMi, ob du die Gruppe löschen möchtest.</p>
     <p class="row" style="flex-wrap:wrap;margin:0"><button class="btn" onclick="unarchive(${id})">Wieder aktivieren</button><button class="btn ghost danger" onclick="delGroup(${id})">Löschen</button></p></div>`:""}
   <div class="gsec">
-  ${ro?"":`<h2>Erfassen</h2><div class="gbtn">${M?b("Ganze Klasse nacheinander",`erStart(${id},'k')`," pri")+b("Einzeln bewerten",`erStart(${id},'e')`)
+  ${ro?"":`<h2>Erfassen</h2><div class="gbtn">${M?b("Ganze Klasse nacheinander",`erStart(${id},'k')`," pri")+b("Einzeln bewerten",`erStart(${id},'e')`)+b("Arbeitsorte",`aoOpen(${id})`)
     :b("Stundenstatus erfassen",`erStart(${id},'s')`," pri")+b("Ganze Klasse bewerten",`erStart(${id},'k')`)+b("Einzeln bewerten",`erStart(${id},'e')`)}</div>
     ${ms.length&&stale(g).length?`<p class="small" style="margin:8px 0 0"><b>Seit 2 Wochen ohne Eintrag:</b> ${stale(g).map(x=>esc(x.code)).join(", ")}</p>`:""}`}
   <h2>Auswerten</h2><div class="gbtn">${b(M?"Übersicht Sonstige Mitarbeit":"Übersicht Sonstige Leistungen",`go({tab:view.tab,group:${id},ov:${id}})`)}${M?"":b("Übersicht Stundenstatus",`go({tab:view.tab,group:${id},ov:${id},att:true})`)}${b("Stunden",`go({tab:view.tab,group:${id},std:${id}})`)}${b("Notenliste (PDF)",`go({tab:view.tab,group:${id},nl:${id}})`)}</div>
@@ -1359,7 +1435,7 @@ async function delGroup(gid){const g=groupById(gid),early=!g.demo&&g.arch&&keepU
   if(early&&!await ask("Wirklich vor Ablauf der Frist löschen?",{ok:"Ja, löschen",danger:true}))return;
   // Schüler:innen, die in keiner anderen Gruppe und nicht auf einer Klassenliste sind, gehen mit
   const keep=new Set(db.groups.filter(x=>x.id!==gid).flatMap(x=>x.members)),gone=g.members.filter(id=>!keep.has(id)&&!susById(id)?.kl);
-  db.groups=db.groups.filter(x=>x.id!==gid);db.sus=db.sus.filter(s=>!gone.includes(s.id));db.obs=db.obs.filter(o=>o.gid!==gid);db.att=db.att.filter(a=>a.gid!==gid);db.ka=db.ka.filter(a=>a.gid!==gid);db.asv=db.asv.filter(a=>a.gid!==gid);db.rl=db.rl.filter(a=>a.gid!==gid);db.del.push(gid,...gone);save();saveNames();go({tab:"gruppen"});toast("Gelöscht")}
+  db.groups=db.groups.filter(x=>x.id!==gid);db.sus=db.sus.filter(s=>!gone.includes(s.id));db.obs=db.obs.filter(o=>o.gid!==gid);db.att=db.att.filter(a=>a.gid!==gid);db.ka=db.ka.filter(a=>a.gid!==gid);db.asv=db.asv.filter(a=>a.gid!==gid);db.rl=db.rl.filter(a=>a.gid!==gid);db.ao=db.ao.filter(a=>a.gid!==gid);db.del.push(gid,...gone);save();saveNames();go({tab:"gruppen"});toast("Gelöscht")}
 
 /* ===== Schüler:in ===== */
 function susV(){const s=susById(view.sus),g=groupById(view.group);if(!s||!g){view={tab:"gruppen",group:view.group};return groupV()}
@@ -1374,6 +1450,7 @@ function susV(){const s=susById(view.sus),g=groupById(view.group);if(!s||!g){vie
   ${p==="zd"?`<label class="swr"><span class="grow">Note im Zeugnis<span class="sub">Aus: Leistungsbeschreibung als Bericht. An: Note auf Grundlage der Förderplanziele.</span></span><input type="checkbox" class="sw" ${s.zdNote?"checked":""} ${dis} onchange="setZd(${ja(s.id)},this.checked)"></label>${lezEd(s,g,dis)}`:""}</div>
   ${susObsV(s,g)}
   ${stSusCard(s,g)}
+  ${aoSusCard(s)}
   ${pdfCard(s,g)}
   ${ro?"":`<p><button class="btn ghost danger" onclick="removeFromGroup(${ja(g.id)},${ja(s.id)})">Aus ${esc(gName(g))} entfernen</button></p>`}`}
 async function setIcon(id){const s=susById(id),i=await pickIcon(s.icon,s.cls);if(!i)return;s.icon=i;touch(s);save();render()}
@@ -1740,7 +1817,7 @@ async function exportNames(){if(!crypto.subtle||!hasNames())return;const ki=awai
 async function exportJSON(){if(!crypto.subtle)return toast("Verschlüsselung in dieser Ansicht nicht möglich. Bitte im Browser öffnen.");
   const ki=await backupKey();if(!ki)return;
   if(!db.backupTip&&!await backupTip())return;
-  const {bsalt,lock,...rest}=db,payload={...rest,groups:db.groups.filter(g=>!g.demo),sus:db.sus.filter(s=>!s.demo),obs:db.obs.filter(o=>!o.demo),att:db.att.filter(a=>!a.demo),ka:db.ka.filter(a=>!a.demo),asv:db.asv.filter(a=>!a.demo),rl:db.rl.filter(a=>!a.demo)};
+  const {bsalt,lock,...rest}=db,payload={...rest,groups:db.groups.filter(g=>!g.demo),sus:db.sus.filter(s=>!s.demo),obs:db.obs.filter(o=>!o.demo),att:db.att.filter(a=>!a.demo),ka:db.ka.filter(a=>!a.demo),asv:db.asv.filter(a=>!a.demo),rl:db.rl.filter(a=>!a.demo),ao:db.ao.filter(a=>!a.demo)};
   if(!await giveFile(backupName(),await sealFile(payload,ki)))return;
   db.lastBackup=Date.now();db.backupTip=1;save();render();toast(isIOS?"Sicherung erstellt. Sie liegt in „Dateien“ → „Auf meinem iPad“.":"Sicherung erstellt.")}
 async function backupTip(){const steps=isIOS?[`Gleich öffnet sich das Teilen-Fenster. Tippe dort auf <b>„In Dateien sichern“</b>.`,`Wähle <b>„Auf meinem iPad“</b>. Lege beim ersten Mal einen Ordner <b>„SoMi“</b> an und öffne ihn.`,`Tippe auf <b>„Sichern“</b>. Bei späteren Sicherungen wählst du wieder diesen Ordner.`]
@@ -1762,9 +1839,9 @@ async function importJSON(inp){const f=inp.files[0];inp.value="";if(!f)return;le
   if(o.art==="namen"||d.namen){if(!db.lock||!LKEY)return toast("Namen gehen nur mit App-Sperre. Schalte sie zuerst ein.");if(!okNames(d.namen))return toast("Namensliste beschädigt");
     let n=0;for(const [k,v] of Object.entries(d.namen))if(susById(k)){NAMES[k]=v.trim();n++}NBAD=false;if(n){db.nmUpd=db.nmBak=Date.now();save()}saveNames();render();return toast(n?`${n} Namen übernommen`:"Keine passenden Kürzel. Lade zuerst die Sicherung.")}
   if(!Array.isArray(d.groups)||!Array.isArray(d.sus))return toast("Keine SoMi-Sicherung");
-  if(!Array.isArray(d.obs))d.obs=[];if(!Array.isArray(d.att))d.att=[];if(!Array.isArray(d.ka))d.ka=[];if(!Array.isArray(d.asv))d.asv=[];if(!Array.isArray(d.rl))d.rl=[];
-  const ng=d.groups.length,ns=d.sus.length,no=d.obs.length,na=d.att.length,nk=d.ka.length,nv=d.asv.length,nr=d.rl.length;d.groups=d.groups.filter(okGroup);d.sus=d.sus.filter(okSus);d.obs=d.obs.filter(okObs);d.att=d.att.filter(okAtt);d.ka=d.ka.filter(okKa);d.asv=d.asv.filter(okAsv);d.rl=d.rl.filter(okRl);
-  const bad=ng-d.groups.length+ns-d.sus.length+no-d.obs.length+na-d.att.length+nk-d.ka.length+nv-d.asv.length+nr-d.rl.length;if(bad)toast(`${bad} beschädigte Einträge nicht übernommen`);
+  if(!Array.isArray(d.obs))d.obs=[];if(!Array.isArray(d.att))d.att=[];if(!Array.isArray(d.ka))d.ka=[];if(!Array.isArray(d.asv))d.asv=[];if(!Array.isArray(d.rl))d.rl=[];if(!Array.isArray(d.ao))d.ao=[];
+  const ng=d.groups.length,ns=d.sus.length,no=d.obs.length,na=d.att.length,nk=d.ka.length,nv=d.asv.length,nr=d.rl.length,nao=d.ao.length;d.groups=d.groups.filter(okGroup);d.sus=d.sus.filter(okSus);d.obs=d.obs.filter(okObs);d.att=d.att.filter(okAtt);d.ka=d.ka.filter(okKa);d.asv=d.asv.filter(okAsv);d.rl=d.rl.filter(okRl);d.ao=d.ao.filter(okAo);
+  const bad=ng-d.groups.length+ns-d.sus.length+no-d.obs.length+na-d.att.length+nk-d.ka.length+nv-d.asv.length+nr-d.rl.length+nao-d.ao.length;if(bad)toast(`${bad} beschädigte Einträge nicht übernommen`);
   d.del=(Array.isArray(d.del)?d.del:[]).filter(okId);
   IMP={o,d,settings:!db.groups.some(g=>!g.demo)};go({tab:"profil",imp:true})}
 function importV(){if(!IMP){view={tab:"profil"};return profilV()}const {o,d}=IMP;
@@ -1775,20 +1852,20 @@ function importV(){if(!IMP){view={tab:"profil"};return profilV()}const {o,d}=IMP
   <label class="row" style="margin:12px 0;font-weight:600"><input type="checkbox" style="width:auto" ${IMP.settings?"checked":""} onchange="IMP.settings=this.checked"> Auch Einstellungen übernehmen (Erscheinungsbild, Schriftgröße, Kriterien)</label></div>
   <p><button class="btn pri block" onclick="applyImport()">Übernehmen</button></p>`}
 function applyImport(){const d=IMP.d,dels=new Set([...db.del,...d.del]);
-  const a=mergeList(db.groups,d.groups,dels),b=mergeList(db.sus,d.sus,dels),c=mergeList(db.obs,d.obs,dels),e=mergeList(db.att,d.att,dels),f=mergeList(db.ka,d.ka,dels),v=mergeList(db.asv,d.asv,dels),w=mergeList(db.rl,d.rl,dels);db.groups=a.list;db.sus=b.list;db.del=[...dels];
-  const gids=new Set(db.groups.map(g=>g.id)),sids=new Set(db.sus.map(x=>x.id));db.obs=c.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.att=e.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.ka=f.list.filter(a=>gids.has(a.gid));db.asv=v.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.rl=w.list.filter(a=>gids.has(a.gid));
-  if(IMP.settings)for(const k of ["theme","fs","hausa","werkz","stw","kgw","kaTend","kaw"])if(d[k]!=null&&okSetting[k](d[k]))db[k]=d[k];
-  IMP=null;save();applyTheme();toast(`Übernommen: ${a.n} Lerngruppen, ${b.n} Schüler:innen, ${c.n+e.n+f.n+v.n+w.n} Einträge neu oder aktualisiert`);go({tab:"gruppen"})}
+  const a=mergeList(db.groups,d.groups,dels),b=mergeList(db.sus,d.sus,dels),c=mergeList(db.obs,d.obs,dels),e=mergeList(db.att,d.att,dels),f=mergeList(db.ka,d.ka,dels),v=mergeList(db.asv,d.asv,dels),w=mergeList(db.rl,d.rl,dels),z=mergeList(db.ao,Array.isArray(d.ao)?d.ao:[],dels);db.groups=a.list;db.sus=b.list;db.del=[...dels];
+  const gids=new Set(db.groups.map(g=>g.id)),sids=new Set(db.sus.map(x=>x.id));db.obs=c.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.att=e.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.ka=f.list.filter(a=>gids.has(a.gid));db.asv=v.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.rl=w.list.filter(a=>gids.has(a.gid));db.ao=z.list.filter(a=>gids.has(a.gid));
+  if(IMP.settings)for(const k of ["theme","fs","hausa","werkz","stw","kgw","kaTend","kaw","orte"])if(d[k]!=null&&okSetting[k](d[k]))db[k]=d[k];
+  IMP=null;save();applyTheme();toast(`Übernommen: ${a.n} Lerngruppen, ${b.n} Schüler:innen, ${c.n+e.n+f.n+v.n+w.n+z.n} Einträge neu oder aktualisiert`);go({tab:"gruppen"})}
 async function wipe(){if(!await ask("Wirklich alle Daten auf diesem Gerät löschen?",{ok:"Alles löschen",danger:true,sub:"Speichere vorher eine Sicherung. Die Aufbewahrungsfrist gilt auch hier."}))return;
   const keep={theme:db.theme,fs:db.fs,bsalt:db.bsalt,lock:db.lock,setupDone:db.setupDone};db={...leer(),...keep};dropNames();save();go({tab:"heute"})}
 async function delDemo(){if(!await ask("Die fiktive Beispielklasse entfernen? Deine eigenen Lerngruppen bleiben.",{ok:"Entfernen"}))return;
-  db.groups=db.groups.filter(g=>!g.demo);db.sus=db.sus.filter(s=>!s.demo);db.obs=db.obs.filter(o=>!o.demo);db.att=db.att.filter(a=>!a.demo);db.ka=db.ka.filter(a=>!a.demo);db.asv=db.asv.filter(a=>!a.demo);db.rl=db.rl.filter(a=>!a.demo);save();render();toast("Beispielklasse entfernt")}
+  db.groups=db.groups.filter(g=>!g.demo);db.sus=db.sus.filter(s=>!s.demo);db.obs=db.obs.filter(o=>!o.demo);db.att=db.att.filter(a=>!a.demo);db.ka=db.ka.filter(a=>!a.demo);db.asv=db.asv.filter(a=>!a.demo);db.rl=db.rl.filter(a=>!a.demo);db.ao=db.ao.filter(a=>!a.demo);save();render();toast("Beispielklasse entfernt")}
 function demo(){if(db.groups.some(g=>g.demo))return toast("Beispielklasse ist schon da");
   const prof=["r","r","na","r","zd","r","r","na"],sus=prof.map((p,i)=>touch({id:uid(),code:`DEMO-${String(i+1).padStart(2,"0")}`,cls:"DEMO",icon:ICONS[i*5%ICONS.length],profil:p,
     na:p==="na"?(i===2?"Fiktiv: 10 Minuten mehr Zeit bei Klassenarbeiten.":"Fiktiv: Ersatzaufgabe im Sport (Schiedsrichter, Helfen)."):"",zdNote:p==="zd",
     ...(p==="zd"?{lez:{Mathe:[{id:uid(),t:"Zahlen bis 1000 ordnen und vergleichen (fiktiv)"},{id:uid(),t:"Einfache Sachaufgaben mit Plus und Minus lösen (fiktiv)"}]}}:{}),demo:true}));
   db.sus.push(...sus);
-  const gm=touch({id:uid(),fach:"Mathe",cls:"DEMO",kurs:"-",sy:syNow(),members:sus.map(s=>s.id),arch:null,demo:true});db.obs.push(...demoObs(gm));{const z=sus[4].lez.Mathe;db.obs.push(...[[0,"3"],[1,"2"],[0,"4"],[1,"3"]].map(([j,v],i)=>({id:uid(),gid:gm.id,sid:sus[4].id,k:"lez",z:z[j].id,s:v,fb:false,d:daysAgo(4+i*3),t:"",upd:Date.now(),demo:true})))}db.ka.push(demoKa(gm),demoPl(gm));db.asv.push(...demoStoer(gm));db.rl.push(demoRl(gm));
+  const gm=touch({id:uid(),fach:"Mathe",cls:"DEMO",kurs:"-",sy:syNow(),members:sus.map(s=>s.id),arch:null,demo:true});db.obs.push(...demoObs(gm));{const z=sus[4].lez.Mathe;db.obs.push(...[[0,"3"],[1,"2"],[0,"4"],[1,"3"]].map(([j,v],i)=>({id:uid(),gid:gm.id,sid:sus[4].id,k:"lez",z:z[j].id,s:v,fb:false,d:daysAgo(4+i*3),t:"",upd:Date.now(),demo:true})))}db.ka.push(demoKa(gm),demoPl(gm));db.asv.push(...demoStoer(gm));db.rl.push(demoRl(gm));db.ao.push(demoAo(gm));
   const gs=touch({id:uid(),fach:"Sport",cls:"DEMO",kurs:"-",sy:syNow(),members:sus.slice(0,6).map(s=>s.id),arch:null,demo:true});
   db.obs.push(...[[0,"4","mot"],[0,"3","soz"],[1,"3","mot"],[1,"2","arb"],[2,"3","kog"],[3,"2","mot"],[4,"3","soz"],[5,"4","arb"],[0,"3","kog"]].map(([i,v,k],j)=>({id:uid(),gid:gs.id,sid:gs.members[i],k,s:v,fb:false,d:daysAgo(3+j*2),t:j===0?"Fiktiv: Handstand sicher gehalten.":"",upd:Date.now(),demo:true})));
   db.ka.push(demoPue(gs));db.groups.push(gm,gs);
