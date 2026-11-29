@@ -223,12 +223,11 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
   ok(await p.locator(".tbl thead th",{hasText:"Gesamt"}).count()===1&&await p.locator(".tbl thead th",{hasText:"KA"}).count()===1,"Übersicht mit Klassenarbeiten und Gesamt");
   await sub("Noten berechnen");await p.locator("label.swr:has-text('Noten mit + und −') input").uncheck();
   ok(await p.evaluate(()=>kaNoteP("-",40,40)==="1"&&kaNoteP("-",40,26)==="3"),"Tendenz abschaltbar");await p.locator("label.swr:has-text('Noten mit + und −') input").check();
-  await p.locator('[aria-label="Anteil schriftlich Mathe"] button',{hasText:"50 %"}).click();
+  await p.locator('[aria-label="Anteil Mathe"] button',{hasText:"50 %"}).click();
   ok(await p.evaluate(()=>db.kaw.Mathe===50&&Math.abs(gesamt(2,3,"Mathe")-2.5)<1e-9&&!okKaw({Mathe:55})&&!okKaw({Kunst:50})),"Anteil schriftlich je Fach einstellbar");
-  await p.locator('[aria-label="Anteil schriftlich Mathe"] button',{hasText:"60 %"}).click();ok(await p.evaluate(()=>!db.kaw),"Mathe zurück auf 60 %");
-  await nav("Lerngruppen");await p.locator(".card.tap",{hasText:"DEMO Sport"}).click();await p.click("button:has-text('Schriftliche Überprüfungen')");
-  await p.click("button:has-text('+ Schriftliche Überprüfung')");await p.fill("#kdt","Test Regeln");await p.fill("#kdm","20");await p.click("button:has-text('Anlegen')");
-  await p.fill("#kp","18");await p.press("#kp","Enter");ok(await p.evaluate(()=>{const a=db.ka.find(a=>a.t==="Test Regeln");return a&&groupById(a.gid).fach==="Sport"&&Object.keys(a.r).length===1}),"Schriftliche Überprüfung in Sport");
+  await p.locator('[aria-label="Anteil Mathe"] button',{hasText:"60 %"}).click();ok(await p.evaluate(()=>!db.kaw),"Mathe zurück auf 60 %");
+  // ab 0.6.2 legt Sport praktische Prüfungen an; ältere schriftliche bleiben gültig und zählen mit
+  ok(await p.evaluate(()=>{const g=db.groups.find(x=>x.demo&&x.fach==="Sport"),s=g.members[0],a=touch({id:uid(),gid:g.id,t:"Test Regeln",d:today(),max:20,sk:"-",r:{[s]:{p:18}},demo:true});db.ka.push(a);save();return okKa(a)&&kaNote(a,s)!=null&&kaMean(g.id,s)!=null}),"Ältere schriftliche Überprüfung in Sport bleibt gültig");
   // 0.5.0 Punktuelle Überprüfungen in Sport mit Gruppen
   await nav("Lerngruppen");await p.locator(".card.tap",{hasText:"DEMO Sport"}).click();await p.click("button:has-text('Punktuelle Überprüfungen')");
   ok(await p.locator(".card.tap",{hasText:"Handstand (fiktiv)"}).count()===1,"fiktive Überprüfung Handstand");
@@ -453,6 +452,18 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
   ok(await p.locator(".card:has-text('Auswertung') tbody tr").count()===2&&await p.locator(".card:has-text('Auswertung') td",{hasText:"2,5"}).count()===1,"Punktuelle Überprüfung: Schnitt je Gruppe");
   ok(await p.locator("text=Mehr als ein Drittel").count()===0,"Drittel-Hinweis nur bei Klassenarbeiten Mathe");
   await p.evaluate(()=>{db.ka=db.ka.filter(a=>a.t!=="Test fiktiv");SHOW=false;save();go({tab:"heute"})});
+  // 0.6.2: praktische Prüfung Sport mit eigenen Kriterien und Gewicht
+  await nav("Lerngruppen");await p.locator(".card.tap",{hasText:"DEMO Sport"}).click();await p.click(".gbtn button:has-text('Praktische Prüfungen')");
+  await p.click("button:has-text('+ Praktische Prüfung')");await p.fill("#kdt","Bodenturnen fiktiv");await p.fill("#ppt0","Technik");
+  await p.locator(".ppk").first().locator("button:text-is('2×')").click();await p.click("button:has-text('+ Kriterium')");await p.fill("#ppt1","Haltung");await p.click("button:has-text('Anlegen')");
+  ok(await p.evaluate(()=>{const a=db.ka.find(a=>a.t==="Bodenturnen fiktiv");return a&&a.pk.length===2&&a.pk[0].w===2&&a.pk[1].w===1&&!a.max&&okKa(a)}),"Praktische Prüfung mit 2 Kriterien und Gewicht angelegt");
+  for(const [w,h] of [[375,548],[390,664]]){await p.setViewportSize({width:w,height:h});ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&document.querySelector(".padwrap").getBoundingClientRect().bottom<=innerHeight),`${w}×${h}: Bewerten passt ohne Scrollen`)}
+  await p.click("button[data-s='4'] >> nth=0");ok(await p.evaluate(()=>{const a=db.ka.find(a=>a.t==="Bodenturnen fiktiv");return Object.keys(a.r).length===1&&kaNote(a,Object.keys(a.r)[0])===null}),"Note erst, wenn alle Kriterien bewertet sind");
+  await p.click("button[data-s='2'] >> nth=1");ok(await p.evaluate(()=>{const a=db.ka.find(a=>a.t==="Bodenturnen fiktiv"),id=Object.keys(a.r)[0];return kaNote(a,id)===noteOf((2*stw()["4"]+stw()["2"])/3)}),"Note = gewichteter Schnitt der Stufen");
+  await p.click("button:has-text('Weiter ›')");await p.click("button:text-is('fehlt')");
+  ok(await p.evaluate(()=>{const g=db.groups.find(x=>x.demo&&x.fach==="Sport");return kaOf(g.id).some(a=>a.pk)&&kaw("Sport")===30}),"zählt im Gesamtvorschlag, Anteil Sport 30 %");
+  await p.evaluate(()=>back());ok(await p.locator(".tbl th",{hasText:"Technik"}).count()===1&&await p.locator("text=Technik 2× · Haltung 1×").count()===1,"Übersicht zeigt Kriterien und Gewicht");
+  await p.evaluate(()=>{db.ka=db.ka.filter(a=>a.t!=="Bodenturnen fiktiv");save();go({tab:"heute"})});await p.setViewportSize({width:1280,height:900});
   // 0.6.0: neues Aussehen
   ok(await p.evaluate(()=>{const c=document.createElement("div");c.className="card";document.body.appendChild(c);const b=document.createElement("button");b.className="btn";c.appendChild(b);const r=getComputedStyle(c).borderTopColor==="rgba(0, 0, 0, 0)"&&getComputedStyle(b).borderTopColor==="rgba(0, 0, 0, 0)";c.remove();return r}),"Karten und Knöpfe ohne Rahmen");
   {await p.setViewportSize({width:390,height:700});const q=p.evaluate(()=>ask("Test?"));await p.waitForSelector(".cele.sheet");

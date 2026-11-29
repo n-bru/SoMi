@@ -55,6 +55,9 @@ const ANSICHTEN=[
   {name:"stunde",titel:"Stunde Mathe",js:`OVP="all";SHOW=true;go({tab:"gruppen",group:${GM}.id,std:${GM}.id,stdd:stdDays(${GM},"0000-00-00")[0]})`,voll:true},
   {name:"stunde-sport",titel:"Stunde Sport",js:`OVP="all";SHOW=true;go({tab:"gruppen",group:${GS}.id,std:${GS}.id,stdd:stdDays(${GS},"0000-00-00")[0]})`,voll:true},
   {name:"ka",titel:"Klassenarbeit mit Auswertung",js:`{SHOW=true;const a=db.ka.find(a=>a.demo&&!a.k);KE={kid:a.id,i:0,rg:0};go({tab:"gruppen",group:a.gid,ka:a.gid,kad:a.id})}`,voll:true},
+  // 0.6.2: praktische Prüfung
+  {name:"pp-bewerten",titel:"Praktische Prüfung bewerten",js:`{const a={id:uid(),gid:${GS}.id,t:"Kür fiktiv",d:today(),pk:[{id:"c1",t:"Technik",w:2},{id:"c2",t:"Ausführung",w:1},{id:"c3",t:"Haltung",w:1},{id:"c4",t:"Rhythmus",w:1},{id:"c5",t:"Schwierigkeit",w:1},{id:"c6",t:"Präsentation",w:1}],r:{},upd:Date.now(),demo:true};db.ka.push(a);KE={kid:a.id,i:0,rg:0};go({tab:"gruppen",group:a.gid,ka:a.gid,kad:a.id,kae:true})}`,erf:true},
+  {name:"pp-anlegen",titel:"Praktische Prüfung anlegen",js:`KD={t:"",d:today(),pk:[{id:"a",t:"Technik",w:2},{id:"b",t:"",w:1}]};go({tab:"gruppen",group:${GS}.id,ka:${GS}.id})`,voll:true},
   // Sperrbildschirm zuletzt: Die Sperre bleibt im Speicher dieses Geräts, danach käme jede Ansicht gesperrt.
   {name:"gesperrt",titel:"Sperrbildschirm",js:`(async()=>{const salt=b64(rnd(16));LKEY=await codeKey("2468",salt);db.lock={salt,len:4,after:1};save();await SAVEQ;lockNow()})()`},
 ];
