@@ -16,7 +16,7 @@
 
 ## Stand
 
-- Hauptversion 0.6.2 (Freigabe durch Nick am 29.11.2026) = Beta 0.6.2: Stunden-Übersicht, Auswertung und PDF je Überprüfung (0.6.1), praktische Prüfungen Sport mit eigenen Kriterien und Gewicht, Anteil Sport 30 % (0.6.2). Offen: Riegen gibt es nur bei punktuellen Überprüfungen, nicht bei praktischen Prüfungen.
+- Hauptversion 0.6.3 (Freigabe durch Nick am 29.11.2026) = Beta 0.6.3: Riegen auch bei praktischen Prüfungen. Nick nutzt SoMi nur auf dem iPhone (13 Pro), Layout vor allem dafür prüfen. Davor 0.6.2: Stunden-Übersicht, Auswertung und PDF je Überprüfung (0.6.1), praktische Prüfungen Sport mit eigenen Kriterien und Gewicht, Anteil Sport 30 % (0.6.2).
 - Hauptversion 0.6.0 (Freigabe durch Nick am 16.11.2026) = Beta 0.6.0: neues Aussehen nach den Designvorschlägen (https://claude.ai/artifact/84j1AKTpniuFAtDBxEB8VH, Nicks Auswahl A, B, C nur für Umschalter oben und in den Einstellungen, D). Sonst wie 0.5.13.
 - Vorher: Hauptversion 0.5.13 (Freigabe durch Nick am 16.11.2026) = Beta 0.5.13. Enthält alle SoMi-Punkte aus dem zweiten Prüfbericht (https://claude.ai/artifact/NKkgN5dbQKkFBthLEazS7t): Runde wird nach Neustart fortgesetzt, ein Zeitraum für Übersicht, Kürzel-Seite und PDF mit freiem Stichtag „Ab …“, Sperre leert die Ansicht, Namensliste wird bei Lesefehler nicht überschrieben.
 - Entscheidungen (03.11.2026): nur für Nick; eigene Adresse n-bru.github.io/SoMi; App-Sperre standardmäßig an; Klassenarbeiten gehören dazu; Hausaufgaben als abschaltbares Kriterium; Notenskala 1 bis 6 mit + und −; Aufbewahrung 5 Jahre, Löschen nur nach Rückfrage; LE kann Noten bekommen.
@@ -24,7 +24,7 @@
 
 ## Offene Punkte
 
-1. **iPad-Test der Hauptversion 0.6.2** (Nick): Stunden, Auswertung, PDF, praktische Prüfung anlegen und bewerten. Aus 0.6.0: neues Aussehen hell und dunkel, Rückfragen auf dem iPhone von unten. Außerdem aus 0.5.13: Runde beenden und neu öffnen (wird fortgesetzt), Zeitraum „Ab …“, Sperre, Punkte eintragen bei Sichtschutz.
+1. **iPhone-Test der Hauptversion 0.6.3** (Nick): Riegen bei praktischen Prüfungen. Stunden, Auswertung, PDF, praktische Prüfung anlegen und bewerten. Aus 0.6.0: neues Aussehen hell und dunkel, Rückfragen auf dem iPhone von unten. Außerdem aus 0.5.13: Runde beenden und neu öffnen (wird fortgesetzt), Zeitraum „Ab …“, Sperre, Punkte eintragen bei Sichtschutz.
 6. **Speichern bei sehr großem Bestand** (Prüfbericht 2, S14): nur beobachten. Wird das Tippen nach einem Schuljahr träge, archivierte Lerngruppen getrennt speichern.
 7. **Design:** Vorschläge nach dem Vorbild der Claude-iPhone-App liegen als Seite mit Bildern vor (Link im Thread „SoMi und Pfad komplett prüfen“), Nick wählt aus.
 2. **Hauptversion** nur auf Nicks Kommando (`python3 werkzeuge/hauptversion-freigeben.py somi-<version>`). Vorher eine Sicherung speichern.
