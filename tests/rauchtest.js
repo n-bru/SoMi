@@ -469,6 +469,38 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
   {await p.setViewportSize({width:390,height:700});const q=p.evaluate(()=>ask("Test?"));await p.waitForSelector(".cele.sheet");
    ok(await p.evaluate(()=>{const x=document.querySelector(".cele.sheet .box").getBoundingClientRect();return x.bottom>=innerHeight-1&&x.width>=innerWidth-1}),"Rückfrage ohne Textfeld kommt auf dem Handy von unten");await p.keyboard.press("Escape");await q;
    const q2=p.evaluate(()=>askText("Test","x"));await p.waitForSelector(".cele input");ok(await p.locator(".cele.sheet").count()===0,"Fenster mit Textfeld bleibt in der Mitte");await p.keyboard.press("Escape");await q2}
+  // 0.6.3: Alte Noten einfügen (fiktive Tabelle wie Nicks Excel: Vorname, Datumsspalten mit Leerspalten, Heft, KA mit Tendenzspalte, Notenspiegel darunter)
+  await p.setViewportSize({width:390,height:664});
+  {const gid=await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe");go({tab:"gruppen",group:g.id});return g.id});
+   await p.click("button:has-text('Alte Noten einfügen')");ok(await p.locator("h1",{hasText:"Alte Noten einfügen"}).count()===1,"Alte Noten: Seite öffnet");
+   const n0=await p.evaluate(()=>({o:db.obs.length,k:db.ka.length}));
+   const T=["Vorname\t15.09.\t\t17.09.\tStudientag\tHeft\tKA\t\tNotenspiegel","Aa\t2\t\t3\tx\t1\t3\tp\t1","Bb\tf\t\t2\tx\t?\t4\tm\t2","Cc\t1\t\tVertretung\t\t2\tf\t\t3","","\t1\t2\t3","15\t14\t13\t12"].join("\n");
+   await p.fill("#altt",T);await p.click("button:has-text('Weiter')");
+   ok(await p.evaluate(()=>ALT.rows.length===3&&ALT.mode==="ord"&&ALT.asg.every(Boolean)),"Alte Noten: 3 Zeilen, Zuordnung nach Reihenfolge, Notenspiegel unten ignoriert");
+   ok(await p.evaluate(()=>{const c=ALT.cols,t=Object.fromEntries(c.map(x=>[x.h,x.typ]));return t["15.09."]==="imp"&&t["17.09."]==="imp"&&t["Studientag"]==="skip"&&t["Heft"]==="port"&&t["KA"]==="ka"&&t["Notenspiegel"]==="skip"&&c.find(x=>x.h==="KA").tj!=null&&c.find(x=>x.h==="15.09.").d.endsWith("-09-15")}),"Alte Noten: Arten, Datum und Tendenzspalte erkannt");
+   ok(await p.evaluate(()=>ALT.cm.f==="abw"&&ALT.cm.x===""),"Alte Noten: f = gefehlt, x wird ignoriert");
+   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Alte Noten: kein seitliches Überlaufen auf dem iPhone");
+   await p.click("button:has-text('Übernehmen') >> nth=-1");await dlgBtn("Übernehmen");
+   ok(await p.evaluate(n0=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),ms=msOf(g),o=db.obs.filter(o=>o.k==="imp"&&o.gid===g.id),ka=db.ka.find(a=>a.nn&&a.gid===g.id);
+     return db.obs.length===n0.o+4&&o.length===4&&o.every(okObs)&&ka&&okKa(ka)&&kaNote(ka,ms[0].id)==="3+"&&kaNote(ka,ms[1].id)==="4-"&&ka.r[ms[2].id].st==="fehlt"&&db.ka.some(a=>a.k==="port"&&a.r[ms[0].id]?.n==="1"&&!a.r[ms[1].id])},n0),"Alte Noten: Noten, KA mit Tendenz, fehlt und Heft übernommen");
+   await p.click(".toast.undo button");ok(await p.evaluate(n0=>db.obs.length===n0.o&&db.ka.length===n0.k,n0),"Alte Noten: Rückgängig entfernt alles");
+   // Zuordnung über die Namensliste (fiktive Namen nur im Arbeitsspeicher)
+   await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),ms=msOf(g);window.__N={...NAMES};NAMES[ms[5].id]="Zora Fiktiv";NAMES[ms[2].id]="Zoe Beispiel";ALT=null;go({tab:"gruppen",group:g.id,alt:g.id})});
+   await p.fill("#altt","Vorname\t20.09.\nZora\t2\nZoe\t3-\nNiemand\t1");await p.click("button:has-text('Weiter')");
+   ok(await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),ms=msOf(g);return ALT.mode==="nm"&&ALT.asg[0]===ms[5].id&&ALT.asg[1]===ms[2].id&&ALT.asg[2]===""}),"Alte Noten: Zuordnung über die Namensliste");
+   await p.evaluate(()=>{NAMES=window.__N;ALT=null;back()});
+   // Sport: Stundenstatus aus f und v
+   await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Sport");go({tab:"gruppen",group:g.id,alt:g.id})});
+   await p.fill("#altt","Vorname\t17.09.\t21.09.\n01\t2\tv\n02\tf\t1");await p.click("button:has-text('Weiter')");
+   ok(await p.evaluate(()=>ALT.mode==="kz"&&ALT.cm.v==="unf"),"Alte Noten Sport: Nummern erkannt, v = sportunfähig");
+   const a0=await p.evaluate(()=>db.att.length);await p.click("button:has-text('Übernehmen') >> nth=-1");await dlgBtn("Übernehmen");
+   ok(await p.evaluate(a0=>db.att.length===a0+2&&db.att.slice(-2).every(okAtt)&&db.obs.filter(o=>o.k==="imp").length===2,a0),"Alte Noten Sport: Noten und Stundenstatus übernommen");
+   // 0.6.3: Notenliste (PDF) mit Einzelnoten und leeren Spalten
+   await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe");go({tab:"gruppen",group:g.id})});
+   await p.click("button:has-text('Notenliste (PDF)')");   await p.click("[aria-label='Leere Spalten'] button:text-is('4')");
+   const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF der Lerngruppe erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");
+   ok(t.startsWith("%PDF-1.4")&&t.includes("Notenliste DEMO Mathe")&&t.includes("(DEMO-01)")&&t.includes("Referat")&&t.includes("Gesamt"),"Notenliste-PDF mit Einzelnoten")}
+  await p.setViewportSize({width:1280,height:900});
   ok(!errs.length,"keine Fehler in der Konsole"+(errs.length?": "+errs.join(" | "):""));
   for(const w of [390,820,1280]){await p.setViewportSize({width:w,height:900});await nav("Heute");await p.screenshot({path:path.join(require("os").tmpdir(),`somi-${w}.png`),fullPage:true})}
   await b.close();srv.close();console.log("Alle Prüfungen bestanden.")})().catch(e=>{console.error(e.message);process.exit(1)});
