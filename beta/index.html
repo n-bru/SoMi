@@ -221,7 +221,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.10 Beta",SOMI_STAND="29.11.2026";
+const SOMI_VERSION="0.6.11 Beta",SOMI_STAND="29.11.2026";
 const KEY="somi-beta";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -1127,7 +1127,7 @@ function aoV(){const g=groupById(view.ao);if(!g){view={tab:view.tab,group:view.a
   ${ro?"":`<div class="pick aopk" role="group" aria-label="Ort wählen">${act.map(o=>chip(o.id,esc(o.k))).join("")}${chip("kl","Klasse")}${chip("x","✗ klappt nicht","aox")}</div>`}
   <p class="small aost"><b>${n} außerhalb${nx?` · ${nx} ✗`:""}</b> <span class="muted">· ${ro?"nur lesbar":hint}</span></p>
   <div class="stg aog">${ms.map(tile).join("")||`<span class="muted">Noch niemand in dieser Gruppe.</span>`}</div>
-  <div class="row aobot"><button class="btn" onclick="aoHist()">Verlauf</button>${ro?"":`<button class="btn" onclick="aoOrte()">Orte anpassen</button>`}</div>`}
+  <div class="row aobot"><button class="btn" onclick="aoHist()">Übersicht</button>${ro?"":`<button class="btn" onclick="aoOrte()">Orte anpassen</button>`}</div>`}
 function aoMode(m){if(m!=="kl"&&m!=="x"&&!ortById(m))return;AO.m=m;render()}
 function aoDate(v){if(okDate(v)&&v<=today())AO.d=v;render()}
 function aoTap(sid){const g=groupById(view.ao);if(!g||g.arch||!g.members.includes(sid))return;let a=aoDay(g.id,AO.d);const x=a?.r[sid];
@@ -1138,9 +1138,10 @@ function aoTap(sid){const g=groupById(view.ao);if(!g||g.arch||!g.members.include
       const k=aoFail(sid,a)[AO.m];if(k)toast(`${susById(sid)?.code||""}: ${ortK(AO.m)} hat schon ${k===1?"einmal":k+"-mal"} nicht geklappt.`)}}
   touch(a);if(!Object.keys(a.r).length){db.ao=db.ao.filter(y=>y!==a);db.del.push(a.id)}save();render()}
 function aoHist(){const g=groupById(view.ao);if(!g)return;const l=db.ao.filter(a=>a.gid===g.id).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,40);
-  const li=a=>{const v=Object.entries(a.r).filter(([k])=>g.members.includes(k)),nx=v.filter(([,x])=>x.x).length;
-    return `<button class="card tap row" style="margin:4px 0;width:100%" data-d="${esc(a.d)}"><div class="grow" style="text-align:left"><b>${dDEy(a.d)}</b><div class="small muted">${v.length} außerhalb${nx?` · ${nx} nicht geklappt: ${v.filter(([,x])=>x.x).map(([k,x])=>esc(susById(k)?.code||"")+" ("+esc(ortK(x.o))+")").join(", ")}`:""}</div></div><span class="muted" aria-hidden="true">›</span></button>`};
-  return dlg(`<p style="font-weight:700;font-size:1.05rem;margin:0 0 8px">Verlauf Arbeitsorte</p>
+  const who=k=>esc(susById(k)?.code||"")+(NSHOW&&NAMES[k]?" "+esc(NAMES[k]):"");
+  const li=a=>{const v=Object.entries(a.r).filter(([k])=>g.members.includes(k)).sort((x,y)=>byNum(susById(x[0])?.code||"",susById(y[0])?.code||"")),nx=v.filter(([,x])=>x.x).length;
+    return `<button class="card tap row" style="margin:4px 0;width:100%" data-d="${esc(a.d)}"><div class="grow" style="text-align:left"><b>${dDEy(a.d)}</b> <span class="small muted">· ${v.length} außerhalb${nx?` · ${nx} ✗`:""}</span><div class="small">${v.map(([k,x])=>`${x.x?"<b>✗ ":""}${who(k)}: ${esc(ortK(x.o))}${x.x?"</b>":""}`).join("<br>")}</div></div><span class="muted" aria-hidden="true">›</span></button>`};
+  return dlg(`<p style="font-weight:700;font-size:1.05rem;margin:0 0 8px">Übersicht Arbeitsorte</p>
   <div style="max-height:60vh;overflow-y:auto">${l.length?l.map(li).join(""):`<p class="small muted">Noch keine Einträge.</p>`}</div>
   <p class="small muted" style="margin:8px 0 12px">Antippen öffnet den Tag. Zählt nicht zur Note.</p><button class="btn block" data-a="0">Schließen</button>`,(el,done)=>{
     el.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>done(b.dataset.d));el.querySelector('[data-a="0"]').onclick=()=>done(null)}).then(d=>{if(okDate(d)){AO.d=d;render()}})}
