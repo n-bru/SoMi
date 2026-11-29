@@ -2,6 +2,10 @@
 
 Hinweis: Die Abschnitte unten beschreiben den Stand ab 0.4.10. Neuere Änderungen stehen im folgenden Abschnitt und in `AENDERUNGEN.md`. Weicht der Code ab, gilt der Code.
 
+## Neu in 0.6.4 (29.11.2026)
+- **Alte Noten einfügen** (Lerngruppe → Leistungen und Listen): Tabelle kopieren und einfügen oder CSV wählen. Eine Zeile je Kind (erste Spalte Vorname, Kürzel oder Nummer), eine Spalte je Datum oder Leistung. Zuordnung über Namensliste, Kürzel oder Reihenfolge. Arten: SoMi „Übernommene Note“ oder ein Kriterium, Klassenarbeit/Prüfung nur mit Note, Präsentation, Portfolio/Heft, punktuelle Überprüfung, im Sport nur Stundenstatus. Datum aus der Überschrift (Jahr aus dem Schuljahr). Spalte ohne Überschrift mit p/m = Tendenz zur Spalte davor. Kürzel wie f, na, v: gefehlt bzw. sportunfähig (änderbar). Doppelte werden übersprungen.
+- **Notenliste (PDF)** (Lerngruppe → Auswerten): Querformat, Einzelnoten je Überprüfung und gesonderter Leistung (Schalter), leere Spalten zum Eintragen, Namen nur per Schalter. Dieselbe Karte steht weiter in der Übersicht.
+
 ## Neu in 0.6.2 (29.11.2026)
 - **Praktische Prüfungen Sport** (ersetzen das Anlegen schriftlicher Überprüfungen): Lerngruppe → „Praktische Prüfungen“ → „+ Praktische Prüfung“. Titel, Datum, 1 bis 6 Kriterien mit Gewicht 1× bis 5×. Bewerten: pro Kürzel jedes Kriterium vierstufig, fehlt / holt nach. Note = gewichteter Schnitt der Notenwerte der Stufen, gerundet wie der Notenvorschlag, erst wenn alle Kriterien bewertet sind. Zählt im Gesamtvorschlag mit dem Anteil unter Einstellungen → Noten berechnen (Sport Start 30 %, 10 bis 60 %). Ältere schriftliche Überprüfungen bleiben gültig. Gespeichert in `db.ka` mit `pk=[{id,t,w}]`, Ergebnis `r[sid].v`.
 - **Ab 0.6.3:** Gruppen (Riegen) wie bei punktuellen Überprüfungen (`a.rg`, `rgOk`). Neue Prüfungen übernehmen die Gruppen der letzten Prüfung mit Gruppen.
