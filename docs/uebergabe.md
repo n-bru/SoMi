@@ -16,6 +16,7 @@
 
 ## Stand
 
+- Hauptversion 0.6.7 (29.11.2026): Notenliste-PDF im Hochformat mit Fortsetzungstabelle.
 - Hauptversion 0.6.6 (29.11.2026): Studientage abhaken (zählt nicht zur Note), Import der Studientag-Spalte, gesonderte Leistungen und Studientage in den PDFs.
 - Hauptversion 0.6.5 (29.11.2026): Kontrollansicht vor dem Übernehmen alter Noten (Nicks Wunsch).
 - Hauptversion 0.6.4 (29.11.2026, Nicks Kommando „wenn fertig, alles in die Hauptversion“) = Beta 0.6.4: „Alte Noten einfügen“ (Tabelle einfügen, lokal zuordnen) und „Notenliste (PDF)“ mit Einzelnoten und leeren Spalten. Nicks alte Liste: Zahlen sind Noten; f/na = gefehlt; ? bei Mappe/Heft = fehlt, keine 6 (Nick 29.11.); p/m = Tendenz; v = verletzt (sportunfähig); Reihenfolge = Namensliste. Offen: Nick importiert selbst auf dem iPhone.
