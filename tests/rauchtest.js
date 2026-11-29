@@ -463,7 +463,16 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
   await p.click("button:has-text('Weiter ›')");await p.click("button:text-is('fehlt')");
   ok(await p.evaluate(()=>{const g=db.groups.find(x=>x.demo&&x.fach==="Sport");return kaOf(g.id).some(a=>a.pk)&&kaw("Sport")===30}),"zählt im Gesamtvorschlag, Anteil Sport 30 %");
   await p.evaluate(()=>back());ok(await p.locator(".tbl th",{hasText:"Technik"}).count()===1&&await p.locator("text=Technik 2× · Haltung 1×").count()===1,"Übersicht zeigt Kriterien und Gewicht");
-  await p.evaluate(()=>{db.ka=db.ka.filter(a=>a.t!=="Bodenturnen fiktiv");save();go({tab:"heute"})});await p.setViewportSize({width:1280,height:900});
+  // 0.6.3: Gruppen (Riegen) auch bei praktischen Prüfungen
+  await p.click(".rgbar button:text-is('Einteilen')");await p.locator(".rgr").nth(0).locator("button:text-is('1')").click();await p.locator(".rgr").nth(1).locator("button:text-is('2')").click();await p.click(".card button:text-is('Fertig')");
+  ok(await p.evaluate(()=>{const a=db.ka.find(a=>a.t==="Bodenturnen fiktiv");return rgUsed(a).join()==="1,2"&&okKa(a)}),"Praktische Prüfung: Gruppen einteilen");
+  await p.click(".rgbar button:has-text('Gr. 2')");await p.click("button:has-text('Bewerten eintragen')");
+  for(const [w,h] of [[375,548]]){await p.setViewportSize({width:w,height:h});ok(await p.evaluate(()=>KE.rg===2&&document.documentElement.scrollHeight<=innerHeight&&!!document.querySelector(".rgbar")),`${w}×${h}: Bewerten nach Gruppe passt ohne Scrollen`)}
+  await p.setViewportSize({width:1280,height:900});await p.evaluate(()=>back());
+  await p.evaluate(()=>{const a=db.ka.find(a=>a.t==="Bodenturnen fiktiv");SHOW=true;render()});ok(await p.locator(".card:has-text('Auswertung') th",{hasText:"Gruppe"}).count()===1,"Auswertung mit Schnitt je Gruppe");
+  await p.evaluate(()=>{SHOW=false;const g=db.groups.find(x=>x.demo&&x.fach==="Sport");KD={t:"Zweite fiktiv",d:today(),pk:[{id:uid(),t:"Technik",w:1}]};go({tab:"gruppen",group:g.id,ka:g.id})});await p.click("button:has-text('Anlegen')");
+  ok(await p.evaluate(()=>{const a=db.ka.find(a=>a.t==="Zweite fiktiv");return a&&rgUsed(a).join()==="1,2"}),"Neue Prüfung übernimmt die Gruppen der letzten");
+  await p.evaluate(()=>{db.ka=db.ka.filter(a=>a.t!=="Bodenturnen fiktiv"&&a.t!=="Zweite fiktiv");save();go({tab:"heute"})});await p.setViewportSize({width:1280,height:900});
   // 0.6.0: neues Aussehen
   ok(await p.evaluate(()=>{const c=document.createElement("div");c.className="card";document.body.appendChild(c);const b=document.createElement("button");b.className="btn";c.appendChild(b);const r=getComputedStyle(c).borderTopColor==="rgba(0, 0, 0, 0)"&&getComputedStyle(b).borderTopColor==="rgba(0, 0, 0, 0)";c.remove();return r}),"Karten und Knöpfe ohne Rahmen");
   {await p.setViewportSize({width:390,height:700});const q=p.evaluate(()=>ask("Test?"));await p.waitForSelector(".cele.sheet");
