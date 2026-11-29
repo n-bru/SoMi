@@ -544,7 +544,7 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
    ok(await p.evaluate(()=>{const g=groupById(view.ao),a=aoDay(g.id,today());return !a.r[msOf(g)[1].id]}),"Arbeitsorte: zurück in die Klasse");
    await p.click("button:has-text('Orte anpassen')");await p.fill(".cele [data-k='0']","Gang");await p.uncheck(".cele [data-on='3']");await p.fill(".cele [data-k='6']","Mensa");await dlgBtn("Speichern");
    ok(await p.evaluate(()=>okOrte(db.orte)&&db.orte[0].k==="Gang"&&db.orte[0].id==="fl"&&db.orte[3].aus===true&&db.orte[6].k==="Mensa"&&db.orte[6].a==="Me")&&await p.locator(".aopk button:text-is('Sofa')").count()===0&&await p.locator(".aopk button:text-is('Mensa')").count()===1,"Arbeitsorte: Orte umbenennen, ausschalten, ergänzen");
-   await p.click("button:has-text('Verlauf')");ok(await p.locator(".cele [data-d]").count()===2,"Arbeitsorte: Verlauf mit zwei Tagen");await dlgBtn("Schließen");
+   await p.evaluate(()=>{const g=groupById(view.ao);NAMES[msOf(g)[2].id]="Testname";NSHOW=true});await p.click(".aobot button:has-text('Übersicht')");ok(await p.locator(".cele [data-d]").count()===2,"Arbeitsorte: Übersicht mit zwei Tagen");ok(await p.locator(".cele",{hasText:"Testname: Bibliothek"}).count()===1,"Arbeitsorte: Übersicht mit Namen und Ort");await p.evaluate(()=>{NAMES={}});await dlgBtn("Schließen");
    const sid=await p.evaluate(()=>{const g=groupById(view.ao);return [g.id,msOf(g)[2].id]});await p.evaluate(([g,s])=>go({tab:"gruppen",group:g,sus:s}),sid);
    ok(await p.locator(".card",{hasText:"Arbeitsorte"}).locator("text=1-mal nicht geklappt").count()===1,"Arbeitsorte auf der Kürzel-Seite")}
   await p.setViewportSize({width:1280,height:900});

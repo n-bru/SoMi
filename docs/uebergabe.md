@@ -16,6 +16,7 @@
 
 ## Stand
 
+- Hauptversion 0.6.11 (29.11.2026): Arbeitsorte-Übersicht mit Namen, Kürzel und Ort je Tag.
 - Hauptversion 0.6.10 (29.11.2026): Arbeitsorte (Nick): pro Stunde zuweisen, wer wo arbeitet, „klappt nicht“ antippen, beim nächsten Mal Hinweis je Kürzel. Orte anpassbar. Zählt nicht zur Note.
 - Hauptversion 0.6.9 (29.11.2026): Kriterien-Spalten mit Tendenz, Stärken und Entwicklungsfelder (Nicks Wahl „Beides“).
 - Hauptversion 0.6.8 (29.11.2026): Notenliste-PDF immer genau eine Seite A4 hoch (Nick), Schrift wird bei Bedarf kleiner.
