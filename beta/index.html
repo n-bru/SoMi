@@ -209,7 +209,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.4 Beta",SOMI_STAND="29.11.2026";
+const SOMI_VERSION="0.6.5 Beta",SOMI_STAND="29.11.2026";
 const KEY="somi-beta";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -1490,6 +1490,7 @@ function pdfCard(s,g){const hasN=!!NAMES[s.id];
    Ergebnis: Einträge der Sonstigen Mitarbeit (Note, Kriterium „Übernommene Note“ oder ein gewähltes), Klassenarbeiten/Prüfungen nur mit Note (a.nn),
    gesonderte Leistungen mit Note, im Sport Stundenstatus aus Kürzeln wie f oder v. */
 let ALT=null;
+const ALTST={abw:"n. da",ohne:"o. S.",unf:"unf."};
 const ALTCODE={"":"nicht übernehmen",abw:"gefehlt",n6:"Note 6 (fehlt ohne Grund)",ohne:"ohne Sportsachen",unf:"sportunfähig"};
 const altNorm=s=>String(s??"").toLowerCase().normalize("NFC").replace(/[.,;]+$/,"").replace(/\s+/g," ").trim();
 function altSplit(txt){const ls=String(txt||"").replace(/\r\n?/g,"\n").split("\n"),sep=ls.some(l=>l.includes("\t"))?"\t":ls.some(l=>l.includes(";"))?";":",";
@@ -1542,19 +1543,19 @@ async function altFile(inp){const f=inp.files?.[0];inp.value="";if(!f)return;if(
   altRead(await f.text())}
 
 // Was entsteht? (für Vorschau und Übernahme)
-function altPlan(){const g=groupById(ALT.gid),out={obs:[],ka:[],att:[],dup:0,leer:0};if(!g)return out;const SP=g.fach==="Sport";
-  for(const c of ALT.cols){if(c.typ==="skip"||!okDate(c.d))continue;const kz=["ka","praes","port"].includes(c.typ)||c.typ.startsWith("pue:");
+function altPlan(){const g=groupById(ALT.gid),out={obs:[],ka:[],att:[],dup:0,leer:0,cell:{}};if(!g)return out;const SP=g.fach==="Sport";
+  for(const [ci,c] of ALT.cols.entries()){if(c.typ==="skip"||!okDate(c.d))continue;const kz=["ka","praes","port"].includes(c.typ)||c.typ.startsWith("pue:");
     const r={};
     ALT.rows.forEach((row,i)=>{const sid=ALT.asg[i];if(!sid)return;const v=row[c.j]||"",t=c.tj!=null?altTend(row[c.tj]||"")||"":"",code=altNorm(v);let n=altNote(v,t);const cm=code&&!n?ALT.cm[code]||"":"";if(cm==="n6")n="6";
-      if(kz){if(n)r[sid]={n};else if(cm==="abw")r[sid]={st:"fehlt"};return}
-      if(n&&c.typ!=="att"){if(db.obs.some(o=>o.gid===g.id&&o.sid===sid&&o.k===c.typ&&o.d===c.d&&o.n===n))out.dup++;else out.obs.push({sid,k:c.typ,n,d:c.d,t:c.dq?String(c.h).slice(0,60):""})}
-      if(SP&&cm&&ST[cm]){if(db.att.some(a=>a.gid===g.id&&a.sid===sid&&a.d===c.d))out.dup++;else out.att.push({sid,d:c.d,st:cm})}});
+      const key=i+"|"+ci;
+      if(kz){if(n)r[sid]={n};else if(cm==="abw")r[sid]={st:"fehlt"};if(r[sid])out.cell[key]={t:n||"fehlt",n:!!n,ka:1};return}
+      if(n&&c.typ!=="att"){const dup=db.obs.some(o=>o.gid===g.id&&o.sid===sid&&o.k===c.typ&&o.d===c.d&&o.n===n);out.cell[key]={t:n,n:true,dup};if(dup)out.dup++;else out.obs.push({sid,k:c.typ,n,d:c.d,t:c.dq?String(c.h).slice(0,60):""})}
+      if(SP&&cm&&ST[cm]){const dup=db.att.some(a=>a.gid===g.id&&a.sid===sid&&a.d===c.d),x=out.cell[key];out.cell[key]={t:(x?x.t+" · ":"")+ALTST[cm],n:!!x,dup:dup||x?.dup};if(dup)out.dup++;else out.att.push({sid,d:c.d,st:cm})}});
     if(kz&&Object.keys(r).length){const k=c.typ==="ka"?null:c.typ.startsWith("pue:")?"pue":c.typ,b=k==="pue"?c.typ.slice(4):null,t=String(c.dq?c.h:(k?KMAP[k].t:kaL(g)[0])+" "+dDEy(c.d).slice(0,6)).slice(0,80);
-      if(db.ka.some(a=>a.gid===g.id&&a.t===t&&a.d===c.d))out.dup+=Object.keys(r).length;else out.ka.push({t,d:c.d,k,b,r})}}
+      if(db.ka.some(a=>a.gid===g.id&&a.t===t&&a.d===c.d)){out.dup+=Object.keys(r).length;ALT.rows.forEach((x,i)=>{const y=out.cell[i+"|"+ci];if(y)y.dup=true})}else out.ka.push({t,d:c.d,k,b,r})}}
   return out}
 async function altApply(){const g=groupById(ALT?.gid);if(!g||g.arch)return;const P=altPlan(),n=P.obs.length+P.ka.length+P.att.length;
   if(!n)return toast("Es gibt nichts zu übernehmen. Prüfe die Arten der Spalten.");
-  if(!await ask(`${P.obs.length} Noten, ${P.ka.length} ${kaL(g)[1]} oder Leistungen${P.att.length?`, ${P.att.length} Stundenstatus`:""} übernehmen?`,{sub:"Vorher eine Sicherung speichern ist gut. Du kannst die Übernahme danach direkt rückgängig machen.",ok:"Übernehmen"}))return;
   const D=g.demo?{demo:true}:{},o=P.obs.map(x=>touch({id:uid(),gid:g.id,sid:x.sid,k:x.k,n:x.n,fb:false,d:x.d,t:x.t,...D})),
     k=P.ka.map(x=>touch({id:uid(),gid:g.id,t:x.t,d:x.d,...(x.k?{k:x.k}:{nn:true}),...(x.b?{b:x.b}:{}),r:x.r,...D})),
     a=P.att.map(x=>touch({id:uid(),gid:g.id,sid:x.sid,d:x.d,st:x.st,...D}));
@@ -1562,6 +1563,18 @@ async function altApply(){const g=groupById(ALT?.gid);if(!g||g.arch)return;const
   db.obs.push(...o);db.ka.push(...k);db.att.push(...a);save();ALT=null;back();
   const io=new Set(o.map(x=>x.id)),ik=new Set(k.map(x=>x.id)),ia=new Set(a.map(x=>x.id));
   undoToast(`${o.length+k.length+a.length} Einträge übernommen`,()=>{db.obs=db.obs.filter(x=>!io.has(x.id));db.ka=db.ka.filter(x=>!ik.has(x.id));db.att=db.att.filter(x=>!ia.has(x.id));save();render()},15000)}
+// 0.6.5 (Nick 29.11.2026): Kontrollansicht vor dem Übernehmen, Kürzel × Spalten mit den erkannten Noten
+const altKurz=(c,g)=>c.typ==="imp"?"SoMi":c.typ==="ka"?(g.fach==="Mathe"?"KA":"Prüfung"):c.typ==="att"?"Status":c.typ==="port"?"Heft":c.typ==="praes"?"Präs.":c.typ.startsWith("pue:")?"Überpr.":KMAP[c.typ]?.t||"";
+function altCheckV(g,top){const P=altPlan(),cs=ALT.cols.map((c,ci)=>[c,ci]).filter(([c])=>c.typ!=="skip"&&okDate(c.d)),ms=msOf(g),ri=ms.map(s=>[s,ALT.asg.indexOf(s.id)]).filter(([,i])=>i>=0),ohne=ALT.rows.length-ri.length;
+  const cell=x=>!x?`<td class="num muted">–</td>`:`<td class="num${x.dup?" muted":""}"${x.dup?' title="schon vorhanden"':""}>${x.n?hid(esc(nTxt(x.t))):esc(x.t)}${x.dup?"*":""}</td>`;
+  return top+`<div class="between" style="flex-wrap:wrap;gap:6px"><b>5. Kontrolle</b><span class="row" style="gap:6px">${nmBtn()}${ssBtn()}</span></div>
+  <p class="small muted" style="margin:6px 0 10px">So übernimmt SoMi die Tabelle. Zeilen: Kürzel. Spalten: Überschrift, Art und Datum. Noch ist nichts gespeichert.</p>
+  <div class="card" style="padding:6px 4px;overflow-x:auto"><table class="tbl" style="cursor:default"><thead><tr><th>Kürzel</th>${cs.map(([c])=>`<th class="num" style="white-space:normal;min-width:3.6em;vertical-align:bottom">${esc(String(c.h).slice(0,14))}<br><span style="font-weight:400">${[altKurz(c,g)!==c.h?esc(altKurz(c,g)):"",c.dq?dDEy(c.d).slice(0,6):""].filter(Boolean).join("<br>")}</span></th>`).join("")}</tr></thead>
+  <tbody>${ri.map(([s,i])=>`<tr style="cursor:default"><th scope="row"><span class="code">${esc(s.code)}</span>${nm(s)}</th>${cs.map(([,ci])=>cell(P.cell[i+"|"+ci])).join("")}</tr>`).join("")}</tbody></table></div>
+  <p class="small" style="margin:8px 0">${P.obs.length} Noten in der Sonstigen Mitarbeit · ${P.ka.length} ${kaL(g)[1]} oder Leistungen${g.fach==="Sport"?` · ${P.att.length} Stundenstatus`:""}${P.dup?` · ${P.dup} schon vorhanden (*), wird übersprungen`:""}${ohne?` · ${ohne} ${ohne===1?"Zeile":"Zeilen"} ohne Kürzel, nicht übernommen`:""}</p>
+  ${ms.length>ri.length?`<p class="small muted" style="margin:0 0 8px">Ohne Zeile in der Tabelle: ${ms.filter(s=>!ALT.asg.includes(s.id)).map(s=>esc(s.code)).join(", ")}</p>`:""}
+  <p class="small muted" style="margin:0 0 10px">„fehlt“: bei Klassenarbeit oder Leistung nicht mitgeschrieben bzw. nicht abgegeben. Du kannst die Übernahme danach 15 Sekunden lang rückgängig machen. Vorher eine Sicherung speichern ist gut.</p>
+  <div class="duo"><button class="btn" onclick="ALT.chk=false;render();window.scrollTo(0,0)">‹ Ändern</button><button class="btn pri" onclick="altApply()">Übernehmen</button></div>`}
 function altV(){const g=groupById(view.alt);if(!g||g.arch){view={tab:view.tab,group:view.alt};return groupV()}
   const ms=msOf(g),top=`<button class="btn ghost" onclick="ALT=null;back()">‹ Zurück</button><h1 style="margin-bottom:4px">Alte Noten einfügen</h1><p class="muted" style="margin-top:0">${esc(gName(g))}</p>`;
   if(!ALT||ALT.gid!==g.id||!ALT.rows)return top+`<div class="card"><b>1. Tabelle einfügen</b>
@@ -1570,6 +1583,7 @@ function altV(){const g=groupById(view.alt);if(!g||g.arch){view={tab:view.tab,gr
     <textarea id="altt" rows="6" style="font-size:16px;width:100%" placeholder="Vorname  15.09.  17.09.  KA">${esc(ALT?.txt||"")}</textarea>
     <div class="duo" style="margin-top:10px"><label class="btn" style="text-align:center">CSV-Datei wählen<input type="file" accept=".csv,.txt,text/csv,text/plain" style="display:none" onchange="altFile(this)"></label><button class="btn pri" onclick="altRead($('#altt').value)">Weiter</button></div>
     ${ALT?.bad?`<p class="small" style="color:var(--down);margin:8px 0 0">Keine Tabelle erkannt.</p>`:""}</div>`;
+  if(ALT.chk)return altCheckV(g,top);
   const P=altPlan(),codes=altCodes(ALT.cols,ALT.rows),n1=ALT.asg.filter(Boolean).length,arten=altArten(g),showN=hasNames()&&NSHOW;
   const opt=(v,cur,t)=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(t)}</option>`;
   return top+`<div class="card"><b>2. Zeilen zuordnen</b><p class="small muted" style="margin:4px 0 8px">${n1} von ${ALT.rows.length} Zeilen haben ein Kürzel. Zeilen ohne Kürzel werden nicht übernommen.</p>
@@ -1582,9 +1596,9 @@ function altV(){const g=groupById(view.alt);if(!g||g.arch){view={tab:view.tab,gr
       <div class="row" style="gap:8px"><span class="small muted">Datum</span><input type="date" style="width:auto;flex:1" aria-label="Datum für ${esc(c.h)}" value="${esc(c.d)}" onchange="if(okDate(this.value)){ALT.cols[${i}].d=this.value;render()}"${c.typ==="skip"?" disabled":""}></div></div>${c.dq&&c.typ!=="skip"?`<p class="small muted" style="margin:4px 0 0">Kein Datum in der Überschrift: bitte prüfen.</p>`:""}</div>`}).join("")}</div>
   ${Object.keys(codes).length?`<div class="card"><b>4. Kürzel in den Zellen</b><p class="small muted" style="margin:4px 0 8px">${g.fach==="Sport"?"Im Sport wird daraus der Stundenstatus. „Gefehlt“ heißt bei Prüfungen „fehlt“.":"„Gefehlt“ heißt bei Klassenarbeiten und Leistungen „fehlt“. „Note 6“ trägt eine 6 ein, z. B. für ein fehlendes Heft."}</p>
     ${Object.entries(codes).map(([k,nn])=>`<div class="row" style="margin:6px 0"><span class="grow"><b>${esc(k)}</b> <span class="small muted">(${nn}×)</span></span><select style="width:auto;font-size:16px" aria-label="Bedeutung von ${esc(k)}" onchange="ALT.cm[${ja(k)}]=this.value;render()">${Object.entries(ALTCODE).filter(([v])=>g.fach==="Sport"||v===""||v==="abw"||v==="n6").map(([v,t])=>opt(v,ALT.cm[k]||"",t)).join("")}</select></div>`).join("")}</div>`:""}
-  <div class="card"><b>Übernehmen</b><p class="small" style="margin:6px 0">${P.obs.length} Noten in der Sonstigen Mitarbeit · ${P.ka.length} ${kaL(g)[1]} oder Leistungen${g.fach==="Sport"?` · ${P.att.length} Stundenstatus`:""}${P.dup?` · ${P.dup} schon vorhanden, wird übersprungen`:""}</p>
+  <div class="card"><b>Zusammenfassung</b><p class="small" style="margin:6px 0">${P.obs.length} Noten in der Sonstigen Mitarbeit · ${P.ka.length} ${kaL(g)[1]} oder Leistungen${g.fach==="Sport"?` · ${P.att.length} Stundenstatus`:""}${P.dup?` · ${P.dup} schon vorhanden, wird übersprungen`:""}</p>
     <p class="small muted" style="margin:0 0 10px">„Übernommene Note“ ist ein eigenes Kriterium. Sein Gewicht stellst du unter Einstellungen → Noten berechnen ein (Start 1×).</p>
-    <div class="duo"><button class="btn" onclick="ALT={gid:${ja(g.id)},txt:ALT.txt};render()">Neu einfügen</button><button class="btn pri" onclick="altApply()">Übernehmen</button></div></div>`}
+    <div class="duo"><button class="btn" onclick="ALT={gid:${ja(g.id)},txt:ALT.txt};render()">Neu einfügen</button><button class="btn pri" onclick="if(!altPlan().obs.length&&!altPlan().ka.length&&!altPlan().att.length)return toast('Es gibt nichts zu übernehmen. Prüfe die Arten der Spalten.');ALT.chk=true;render();window.scrollTo(0,0)">Kontrolle ›</button></div></div>`}
 
 /* ===== Einstellungen ===== */
 // 0.5.11: Einstellungen mit zwei Unterseiten. Einrichtungs-Markierungen (lock, backup, demo) öffnen „Sperre und Daten“.
