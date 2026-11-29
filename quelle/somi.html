@@ -209,7 +209,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.7",SOMI_STAND="29.11.2026";
+const SOMI_VERSION="0.6.8",SOMI_STAND="29.11.2026";
 const KEY="somi-v1";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -1470,11 +1470,13 @@ function grpPdfCard(g){return `<div class="card noprint"><b>PDF der Lerngruppe</
   ${hasNames()?`<label class="swr"><span class="grow">Namen ins PDF<span class="sub">Sonst stehen nur die Kürzel drin.</span></span><input type="checkbox" class="sw" ${PDFNM?"checked":""} onchange="PDFNM=this.checked"></label>`:""}
   <label class="swr"><span class="grow">Einzelnoten zeigen<span class="sub">Eine Spalte je ${esc(kaL(g)[0])}, gesonderter Leistung und Studientag.</span></span><input type="checkbox" class="sw" ${NLO.ein?"checked":""} onchange="NLO.ein=this.checked"></label>
   <div class="row" style="margin:8px 0;flex-wrap:wrap"><span class="grow small" style="min-width:9em">Leere Spalten zum Eintragen</span><div class="pick" style="grid-template-columns:repeat(4,minmax(40px,1fr))" role="group" aria-label="Leere Spalten">${[0,2,4,6].map(n=>`<button class="${NLO.leer===n?"on":""}" aria-pressed="${NLO.leer===n}" onclick="NLO.leer=${n};render()">${n}</button>`).join("")}</div></div>
+  ${(()=>{const f=ovFrom(),nE=(NLO.ein?kaOf(g.id,f).length+plOf(g.id,f).length+stdtOf(g.id,f).length:0)+(NLO.leer||0),sx=523/((g.fach==="Sport"?376:258)+(kaOf(g.id,f).length?0:-80)+31*nE);
+    return sx<.65||g.members.length>45?`<p class="small" style="margin:0 0 8px;color:var(--down)">Die Liste passt auf eine Seite, aber die Schrift wird sehr klein. Wähle einen kürzeren Zeitraum, weniger leere Spalten oder schalte die Einzelnoten aus.</p>`:""})()}
   <button class="btn pri block" onclick="grpPdf(${ja(g.id)})">PDF der Lerngruppe erstellen</button></div>`}
 function nlV(){const g=groupById(view.nl);if(!g){view={tab:view.tab,group:view.nl};return groupV()}
   return `<button class="btn ghost" onclick="back()">‹ Zurück</button><h1 style="margin-bottom:4px">Notenliste (PDF)</h1><p class="muted" style="margin-top:0">${esc(gName(g))} · ${msOf(g).length} Schüler:innen</p>
   <p class="small muted" style="margin:0 0 6px">Zeitraum</p>${perPick()}${grpPdfCard(g)}
-  <p class="small muted">${isIOS?"Es öffnet sich das Teilen-Fenster: „Drucken“ oder „In Dateien sichern“.":"Die Datei wird heruntergeladen."} Hochformat A4. Passen nicht alle Einzelnoten in eine Zeile, folgen sie in einer zweiten Tabelle darunter.</p>`}
+  <p class="small muted">${isIOS?"Es öffnet sich das Teilen-Fenster: „Drucken“ oder „In Dateien sichern“.":"Die Datei wird heruntergeladen."} Immer eine Seite A4 hoch. Bei vielen Spalten oder Kindern wird die Schrift kleiner.</p>`}
 const kurzT=(d,t,w,size,b)=>{let x=String(t||"");if(d.tw(x,size,b)<=w)return x;while(x.length>1&&d.tw(x+"…",size,b)>w)x=x.slice(0,-1);return x+"…"};
 async function grpPdf(gid){const g=groupById(gid);if(!g)return;const from=ovFrom(),SP=g.fach==="Sport",ms=msOf(g),per={hj:"dieses Halbjahr",sj:"dieses Schuljahr",all:"alle Einträge",ab:"frei gewählt"}[OVP]||"";
   // 0.6.7 (Nick 29.11.2026): Hochformat. Passen nicht alle Einzelnoten neben die Übersicht, folgen sie in weiteren Tabellen darunter (je mit Kürzel-Spalte).
@@ -1482,25 +1484,21 @@ async function grpPdf(gid){const g=groupById(gid);if(!g)return;const from=ovFrom
   const fix=[["Profil",26],["Eintr.",30],[SP?"Sonst.":"SoMi",36],...(hasKa?[["Schriftl.",40],["Gesamt",40]]:[]),["Stör.",28],...(SP?[["n. da",30],["o. S.",30],["unf.",28],["o. Pl.",30]]:[])];
   const einz=NLO.ein?[...kas,...plOf(g.id,from),...stdtOf(g.id,from).map(a=>({...a,sd:1,d:a.aus}))]:[],leer=NLO.leer||0;
   const fixW=KW+fix.reduce((t,c)=>t+c[1],0);
-  // Tabellen: erste mit Übersicht + so viele Einzelnoten wie passen, danach Fortsetzungen nur mit Kürzel + Einzelnoten; leere Spalten ans Ende
-  const rest=[...einz.map(a=>[a,CW]),...Array.from({length:leer},()=>["",CW])],tabs=[];
-  let n1=Math.max(0,Math.floor((W-fixW)/CW));tabs.push([["Kürzel",KW],...fix,...rest.splice(0,n1)]);
-  const nF=Math.floor((W-KW)/CW);while(rest.length)tabs.push([["Kürzel",KW],...rest.splice(0,nF)]);
+  // 0.6.8 (Nick 29.11.2026): immer genau eine A4-Seite. Alle Spalten in einer Tabelle, Breite und Schrift werden bei Bedarf verkleinert.
+  const cols0=[["Kürzel",KW],...fix,...einz.map(a=>[a,CW]),...Array.from({length:leer},()=>["",CW])],TW0=cols0.reduce((t,c)=>t+c[1],0),sx=Math.min(1,W/TW0);
+  const cols=cols0.map(([c,w])=>[c,w*sx]),TW=TW0*sx;
   const val=(s,c)=>{if(typeof c!=="string"){const r=c.r[s.id];if(c.sd)return r?.st==="ok"?"x":"-";const n=kaNote(c,s.id);return n?nTxt(n):r?.st?(r.st==="fehlt"?"fehlt":"nach"):""}
     if(!c)return "";const os=[...obsOf(g.id,s.id),...plObs(g.id,s.id)].filter(o=>o.d>=from&&!o.fb),z=zaehl(s,g,os),zb=zdBer(s,g),sm=!zb&&genug(z)?noteMean(z):null,k=hasKa?kaMean(g.id,s.id,from):null,t=gesamt(sm,k,g.fach),at=()=>db.att.filter(a=>a.gid===g.id&&a.sid===s.id&&a.d>=from);
     return {"Kürzel":s.code+(NM&&NAMES[s.id]?` · ${NAMES[s.id]}`:""),"Profil":(s.profil||"r")==="zd"?"LE":s.profil==="na"?"NA":"","Eintr.":String(z.length),"SoMi":zb?"Bericht":sm==null?"–":noteTxt(sm),"Sonst.":zb?"Bericht":sm==null?"–":noteTxt(sm),"Schriftl.":k==null?"–":noteTxt(k),"Gesamt":t==null?"–":noteTxt(t),"Stör.":String(stOf(g.id,s.id,from).length||"–"),
       "n. da":String(at().filter(a=>a.st==="abw").length||"–"),"o. S.":String(at().filter(a=>a.st==="ohne").length||"–"),"unf.":String(at().filter(a=>a.st==="unf").length||"–"),"o. Pl.":String(at().filter(a=>a.np).length||"–")}[c]??""};
   d.text(L,d.y+16,`Notenliste ${gName(g)}`,{size:16,bold:1});d.y+=24;
   d.wrap(`Zeitraum: ${per}${OVP==="all"?"":` (ab ${dDEy(from)})`} · Schuljahr ${g.sy} · erstellt am ${dDEy(today())}`,L,W,{size:9,color:"muted"});d.y+=4;
-  tabs.forEach((cols,ti)=>{const TW=cols.reduce((t,c)=>t+c[1],0);
-    const head=()=>{const y=d.y;let x=L;cols.forEach(([c,w])=>{if(typeof c==="string")d.text(x+2,y+28,c,{size:7.5,bold:1,color:"muted"});else{const tl=d.lines(c.t,w-3,6.5,1);d.text(x+2,y+7,kurzT(d,tl[0]||"",w-3,6.5,1),{size:6.5,bold:1,color:"muted"});if(tl[1])d.text(x+2,y+14,kurzT(d,tl.slice(1).join(" "),w-3,6.5,1),{size:6.5,bold:1,color:"muted"});d.text(x+2,y+22,dDEy(c.d).slice(0,6),{size:6.5,color:"muted"});d.text(x+2,y+29,c.sd?"Std.":c.k?"ges.":"",{size:6.5,color:"muted"})}x+=w});d.y=y+34;d.line(L,d.y-2,L+TW,d.y-2,{w:1.2})};
-    const vl=(y0,y1)=>{let x=L;cols.forEach(([,w],i)=>{if(i)d.line(x,y0,x,y1,{w:.5});x+=w})};
-    if(ti){d.y+=14;d.need(80);d.text(L,d.y+11,"Einzelnoten (Fortsetzung)",{size:11,bold:1,color:"acc"});d.y+=16}else d.need(60);
-    let y0=d.y;head();
-    ms.forEach((s,i)=>{if(d.y+17>d.H-d.M-14){vl(y0,d.y-2);d.add();y0=d.y;head()}
-      const y=d.y;if(i%2)d.rect(L,y-2,TW,17,{fill:[244,247,245]});let x=L;
-      cols.forEach(([c,w])=>{const v=val(s,c);if(v)d.text(x+2,y+11,c==="Kürzel"?kurzT(d,v,w-4,9,0):pTxt(v),{size:9,bold:c==="Gesamt"});x+=w});d.y=y+17;d.line(L,d.y-2,L+TW,d.y-2,{w:.5})});
-    vl(y0,d.y-2)});
+  const HH=34*Math.max(.7,sx),FUSS=70,rh=Math.max(7,Math.min(17,(d.H-d.M-14-d.y-HH-FUSS)/Math.max(1,ms.length))),fs=Math.max(4.5,Math.min(9,rh*.58,9*Math.max(sx,.55))),hs=Math.max(4,Math.min(6.5,6.5*sx,fs*.8));
+  {const y=d.y;let x=L;cols.forEach(([c,w])=>{if(typeof c==="string")d.text(x+1.5,y+HH-6,kurzT(d,c,w-2,Math.min(7.5,hs+1),1),{size:Math.min(7.5,hs+1),bold:1,color:"muted"});else{const tl=d.lines(c.t,w-2,hs,1),lh=hs*1.15;d.text(x+1.5,y+lh,kurzT(d,tl[0]||"",w-2,hs,1),{size:hs,bold:1,color:"muted"});if(tl[1])d.text(x+1.5,y+2*lh,kurzT(d,tl.slice(1).join(" "),w-2,hs,1),{size:hs,bold:1,color:"muted"});d.text(x+1.5,y+3*lh+1,dDEy(c.d).slice(0,6),{size:hs,color:"muted"});d.text(x+1.5,y+4*lh+1,c.sd?"Std.":c.k?"ges.":"",{size:hs,color:"muted"})}x+=w});d.y=y+HH;d.line(L,d.y-2,L+TW,d.y-2,{w:1.2})}
+  const y0=d.y;
+  ms.forEach((s,i)=>{const y=d.y;if(i%2)d.rect(L,y-2,TW,rh,{fill:[244,247,245]});let x=L;
+    cols.forEach(([c,w])=>{const v=val(s,c);if(v)d.text(x+1.5,y+rh*.62,kurzT(d,c==="Kürzel"?v:pTxt(v),w-2.5,fs,c==="Gesamt"),{size:fs,bold:c==="Gesamt"});x+=w});d.y=y+rh;d.line(L,d.y-2,L+TW,d.y-2,{w:.4})});
+  {let x=L;cols.forEach(([,w],i)=>{if(i)d.line(x,y0-HH,x,d.y-2,{w:.4});x+=w})}
   d.y+=10;d.wrap(`Notenvorschläge sind rechnerisch (ab 3 Einträgen in 2 Kriterien).${hasKa?` Gesamt: ${wTxt(g)}.`:""}${einz.length?" Einzelnoten: „ges.“ = gesonderte Leistung (zählt zur Sonstigen Mitarbeit).":""}${einz.some(c=>c.sd)?" „Std.“ = Studientag, x = Aufgaben abgegeben (zählt nicht zur Note).":""}${SP?" n. da = nicht anwesend, o. S. = ohne Sportsachen, unf. = sportunfähig, o. Pl. = ohne Schulplaner.":""} Störungen und Stundenstatus zählen nicht zur Note. Die Note legt die Lehrkraft fest; laut Lehrplan zählt die Gesamtentwicklung.`,L,W,{size:8.5,color:"muted"});
   const name=`somi-${gName(g).replace(/[^\w-]+/g,"_")}-${today()}.pdf`;
   if(await giveFile(name,d.bytes(`SoMi · ${gName(g)} · vertraulich`),"application/pdf"))toast("PDF erstellt")}
