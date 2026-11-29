@@ -486,18 +486,18 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
    const T=["Vorname\t15.09.\t\t17.09.\tStudientag\tHeft\tKA\t\tNotenspiegel","Aa\t2\t\t3\tx\t1\t3\tp\t1","Bb\tf\t\t2\tx\t?\t4\tm\t2","Cc\t1\t\tVertretung\t\t2\tf\t\t3","","\t1\t2\t3","15\t14\t13\t12"].join("\n");
    await p.fill("#altt",T);await p.click("button:has-text('Weiter')");
    ok(await p.evaluate(()=>ALT.rows.length===3&&ALT.mode==="ord"&&ALT.asg.every(Boolean)),"Alte Noten: 3 Zeilen, Zuordnung nach Reihenfolge, Notenspiegel unten ignoriert");
-   ok(await p.evaluate(()=>{const c=ALT.cols,t=Object.fromEntries(c.map(x=>[x.h,x.typ]));return t["15.09."]==="imp"&&t["17.09."]==="imp"&&t["Studientag"]==="skip"&&t["Heft"]==="port"&&t["KA"]==="ka"&&t["Notenspiegel"]==="skip"&&c.find(x=>x.h==="KA").tj!=null&&c.find(x=>x.h==="15.09.").d.endsWith("-09-15")}),"Alte Noten: Arten, Datum und Tendenzspalte erkannt");
+   ok(await p.evaluate(()=>{const c=ALT.cols,t=Object.fromEntries(c.map(x=>[x.h,x.typ]));return t["15.09."]==="imp"&&t["17.09."]==="imp"&&t["Studientag"]==="rl"&&t["Heft"]==="port"&&t["KA"]==="ka"&&t["Notenspiegel"]==="skip"&&c.find(x=>x.h==="KA").tj!=null&&c.find(x=>x.h==="15.09.").d.endsWith("-09-15")}),"Alte Noten: Arten, Datum und Tendenzspalte erkannt");
    ok(await p.evaluate(()=>ALT.cm.f==="abw"&&ALT.cm.x===""&&ALT.cm["?"]==="abw"),"Alte Noten: f und ? = gefehlt, x wird ignoriert");
    ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Alte Noten: kein seitliches Überlaufen auf dem iPhone");
    await p.click("button:has-text('Kontrolle ›')");
    ok(await p.locator("b",{hasText:"5. Kontrolle"}).count()===1&&await p.evaluate(()=>db.obs.filter(o=>o.k==="imp").length===0),"Kontrolle: Ansicht vor dem Speichern, noch nichts gespeichert");
    await p.evaluate(()=>{SHOW=true;render()});
-   ok(await p.evaluate(()=>{const t=document.querySelector(".tbl");const r=[...t.querySelectorAll("tbody tr")];return r.length===3&&t.querySelectorAll("thead th").length===5&&r[0].innerText.includes("3+")&&r[1].innerText.includes("fehlt")}),"Kontrolle: Kürzel × Spalten mit Note, Tendenz und fehlt");
+   ok(await p.evaluate(()=>{const t=document.querySelector(".tbl");const r=[...t.querySelectorAll("tbody tr")];return r.length===3&&t.querySelectorAll("thead th").length===6&&r[0].innerText.includes("3+")&&r[1].innerText.includes("fehlt")}),"Kontrolle: Kürzel × Spalten mit Note, Tendenz und fehlt");
    ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Kontrolle: kein seitliches Überlaufen auf dem iPhone");
    await p.evaluate(()=>{SHOW=false;render()});
    await p.click("button:has-text('Übernehmen')");
    ok(await p.evaluate(n0=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),ms=msOf(g),o=db.obs.filter(o=>o.k==="imp"&&o.gid===g.id),ka=db.ka.find(a=>a.nn&&a.gid===g.id);
-     return db.obs.length===n0.o+4&&o.length===4&&o.every(okObs)&&ka&&okKa(ka)&&kaNote(ka,ms[0].id)==="3+"&&kaNote(ka,ms[1].id)==="4-"&&ka.r[ms[2].id].st==="fehlt"&&db.ka.some(a=>a.k==="port"&&a.r[ms[0].id]?.n==="1"&&a.r[ms[1].id]?.st==="fehlt")},n0),"Alte Noten: Noten, KA mit Tendenz, fehlt und Heft übernommen");
+     return db.obs.length===n0.o+4&&o.length===4&&o.every(okObs)&&ka&&okKa(ka)&&kaNote(ka,ms[0].id)==="3+"&&kaNote(ka,ms[1].id)==="4-"&&ka.r[ms[2].id].st==="fehlt"&&db.ka.some(a=>a.k==="port"&&a.r[ms[0].id]?.n==="1"&&a.r[ms[1].id]?.st==="fehlt")&&db.rl.some(a=>a.art==="s"&&a.gid===g.id&&okRl(a)&&a.r[ms[0].id]?.st==="ok"&&a.r[ms[1].id]?.st==="ok"&&!a.r[ms[2].id])},n0),"Alte Noten: Noten, KA mit Tendenz, fehlt, Heft und Studientag übernommen");
    await p.click(".toast.undo button");ok(await p.evaluate(n0=>db.obs.length===n0.o&&db.ka.length===n0.k,n0),"Alte Noten: Rückgängig entfernt alles");
    // Zuordnung über die Namensliste (fiktive Namen nur im Arbeitsspeicher)
    await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),ms=msOf(g);window.__N={...NAMES};NAMES[ms[5].id]="Zora Fiktiv";NAMES[ms[2].id]="Zoe Beispiel";ALT=null;go({tab:"gruppen",group:g.id,alt:g.id})});
@@ -515,6 +515,21 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
    await p.click("button:has-text('Notenliste (PDF)')");   await p.click("[aria-label='Leere Spalten'] button:text-is('4')");
    const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF der Lerngruppe erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");
    ok(t.startsWith("%PDF-1.4")&&t.includes("Notenliste DEMO Mathe")&&t.includes("(DEMO-01)")&&t.includes("Referat")&&t.includes("Gesamt"),"Notenliste-PDF mit Einzelnoten")}
+  await p.setViewportSize({width:1280,height:900});
+  // 0.6.6: Studientage abhaken, ohne Scrollen auf dem iPhone, in beiden PDFs
+  await p.setViewportSize({width:390,height:664});
+  {await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe");go({tab:"gruppen",group:g.id})});await p.click("button:has-text('+ Studientag')");
+   await p.click(".stg button >> nth=0");await p.click(".stg button >> nth=2");
+   ok(await p.evaluate(()=>{const a=rlById(view.rld);return a.art==="s"&&okRl(a)&&Object.keys(a.r).length===2}),"Studientag: anlegen und abhaken");
+   ok(await p.locator("text=Abgegeben: 2 von 8").count()===1,"Studientag: Stand sichtbar");
+   ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth),"Studientag passt ohne Scrollen aufs iPhone");
+   ok(await p.evaluate(()=>!document.querySelector(".rlbox")||![...document.querySelectorAll(".rlbox")].some(x=>x.innerText.includes("Studientag"))),"Studientag erscheint nicht als Rücklauf-Hinweis");
+   const sid=await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe");OVP="all";return [g.id,msOf(g)[0].id]});
+   await p.evaluate(([g,s])=>go({tab:"gruppen",group:g,sus:s}),sid);
+   {const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");ok(t.includes("(Studientage)")&&t.includes("(abgegeben)")&&t.includes("(Pr\xe4sentation, Heft, \xdcbung)")&&t.includes("(Referat \\(fiktiv\\))"),"PDF pro Kürzel mit Studientagen und gesonderten Leistungen")}
+   await p.evaluate(([g])=>go({tab:"gruppen",group:g,nl:g}),sid);
+   {const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF der Lerngruppe erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");ok(t.includes(" Std.)")&&t.includes("Studientag"),"Notenliste mit Studientag-Spalte")}
+   await p.evaluate(()=>{OVP="hj"})}
   await p.setViewportSize({width:1280,height:900});
   ok(!errs.length,"keine Fehler in der Konsole"+(errs.length?": "+errs.join(" | "):""));
   for(const w of [390,820,1280]){await p.setViewportSize({width:w,height:900});await nav("Heute");await p.screenshot({path:path.join(require("os").tmpdir(),`somi-${w}.png`),fullPage:true})}
