@@ -208,7 +208,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.1",SOMI_STAND="29.11.2026";
+const SOMI_VERSION="0.6.2",SOMI_STAND="29.11.2026";
 const KEY="somi-v1";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -682,10 +682,18 @@ const fmtP=x=>x==null?"–":String(pkt(x)).replace(".",",");
 const parseP=t=>{const s=String(t??"").trim().replace(",",".");if(!s)return null;const x=Number(s);return isFinite(x)?pkt(x):NaN};
 const okP=(v,max)=>typeof v==="number"&&isFinite(v)&&v>=0&&v<=max;
 function okKaR(r,max){return !!r&&typeof r==="object"&&!Array.isArray(r)&&Object.keys(r).length<=60&&Object.entries(r).every(([k,x])=>okId(k)&&!!x&&typeof x==="object"&&!Array.isArray(x)
-  &&(x.mx==null||max!=null&&okP(x.mx,1000)&&x.mx>0)&&(x.p==null||max!=null&&okP(x.p,x.mx||max))&&(x.n==null||max==null&&NOTEN.includes(x.n))&&(x.st==null||Object.hasOwn(KAST,x.st))&&(x.na==null||typeof x.na==="boolean")&&okStr(x.nat,300))}
+  &&(x.mx==null||max!=null&&okP(x.mx,1000)&&x.mx>0)&&(x.p==null||max!=null&&okP(x.p,x.mx||max))&&(x.n==null||max==null&&NOTEN.includes(x.n))&&(x.st==null||Object.hasOwn(KAST,x.st))&&(x.na==null||typeof x.na==="boolean")&&okPv(x.v)&&(x.v==null||max==null)&&okStr(x.nat,300))}
 const plNote=a=>!!a.k&&KMAP[a.k]?.pl==="n";
+/* 0.6.2: Praktische Prüfung Sport (Nick 29.11.2026): eigene Kriterien mit Gewicht je Prüfung (a.pk=[{id,t,w}], 1 bis 6 Kriterien, Gewicht 1 bis 5),
+   je Kürzel vierstufig (r[sid].v={Kriterium:"1".."4"}). Note = gewichteter Schnitt der Stufen-Notenwerte (Umrechnung wie bei Beobachtungen), erst wenn alle Kriterien bewertet sind.
+   Zählt wie die schriftlichen Überprüfungen mit dem einstellbaren Anteil (db.kaw, Sport Start 20 %). */
+const PPMAX=6,PPGW=[1,2,3,4,5];
+const okPk=v=>Array.isArray(v)&&v.length>=1&&v.length<=PPMAX&&v.every(c=>!!c&&okId(c.id)&&typeof c.t==="string"&&c.t.trim().length>0&&c.t.length<=60&&PPGW.includes(c.w))&&new Set(v.map(c=>c.id)).size===v.length;
+const okPv=v=>v==null||!!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length<=PPMAX&&Object.entries(v).every(([k,x])=>okId(k)&&Object.hasOwn(STUF,x));
+const ppMean=(a,x)=>{if(!x||x.st||!x.v||!a.pk.every(c=>x.v[c.id]))return null;const W=a.pk.reduce((t,c)=>t+c.w,0),sw=stw();return a.pk.reduce((t,c)=>t+c.w*sw[x.v[c.id]],0)/W};
+const ppVoll=(a,x)=>!!x?.v&&a.pk.every(c=>x.v[c.id]);
 function okKa(a){try{return !!a&&okId(a.id)&&okId(a.gid)&&typeof a.t==="string"&&a.t.trim().length>0&&a.t.length<=80&&okDate(a.d)&&(a.k==null||!!KMAP[a.k]?.pl)
-  &&(plNote(a)?a.max==null&&a.sk==null:okP(a.max,1000)&&a.max>0&&Object.hasOwn(KASCHL,a.sk))&&okKaR(a.r,plNote(a)?null:a.max)
+  &&(a.pk!=null?a.k==null&&okPk(a.pk)&&a.max==null&&a.sk==null:plNote(a)?a.max==null&&a.sk==null:okP(a.max,1000)&&a.max>0&&Object.hasOwn(KASCHL,a.sk))&&okKaR(a.r,plNote(a)||a.pk?null:a.max)&&(a.pk?Object.values(a.r).every(x=>x.p==null&&x.n==null&&x.mx==null&&(!x.v||Object.keys(x.v).every(k=>a.pk.some(c=>c.id===k)))):Object.values(a.r).every(x=>x.v==null))
   &&(a.k==="pue"?PUEB.includes(a.b)&&(a.art==null||PUEART.includes(a.art))&&okRg(a.rg):a.b==null&&a.art==null&&a.rg==null)&&(a.demo==null||typeof a.demo==="boolean")&&okNum(a.upd)}catch(e){return false}}
 const kaTend=()=>db.kaTend!==false;
 const kaById=id=>db.ka.find(a=>a.id===id);
@@ -699,18 +707,18 @@ function kaNoteP(sk,max,p){if(p==null)return null;const gr=kaGr(sk,max);let n=6;
   if(!kaTend()||n===6)return String(n);
   // Tendenz: jede Notenstufe in drei gleich große Punktbereiche geteilt (nicht im SILP, Nicks Festlegung)
   const lo=gr[n-1],hi=n===1?max:gr[n-2],t=hi>lo?(p-lo)/(hi-lo):.5;return t>=2/3?n+"+":t<1/3?n+"-":String(n)}
-const kaNote=(a,sid)=>{const x=a.r[sid];if(!x||x.st)return null;if(plNote(a))return x.n||null;return x.p==null?null:kaNoteP(a.sk,x.mx||a.max,x.p)};
+const kaNote=(a,sid)=>{const x=a.r[sid];if(!x||x.st)return null;if(a.pk){const m=ppMean(a,x);return m==null?null:noteOf(m)}if(plNote(a))return x.n||null;return x.p==null?null:kaNoteP(a.sk,x.mx||a.max,x.p)};
 function kaMean(gid,sid,from){const n=kaOf(gid,from).map(a=>kaNote(a,sid)).filter(Boolean);return n.length?n.reduce((s,x)=>s+nWert(x),0)/n.length:null}
 // Gesamtvorschlag: Anteil der schriftlichen Leistungen je Fach einstellbar (db.kaw), Mathe nach SILP 60 %
-const KAW0={Mathe:60,Sport:20};
+const KAW0={Mathe:60,Sport:30}; // Sport ab 0.6.2: 30 % (Nicks Wahl 29.11.2026)
 const kaw=fach=>(db.kaw&&db.kaw[fach]!=null?db.kaw[fach]:KAW0[fach]??50);
 const okKaw=v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).every(k=>FAECHER.includes(k)&&Number.isInteger(v[k])&&v[k]>=10&&v[k]<=90&&v[k]%10===0);
 const gesamt=(somi,ka,fach="Mathe")=>somi==null||ka==null?null:(1-kaw(fach)/100)*somi+kaw(fach)/100*ka;
-const kaL=(g,pl)=>pl?(g.fach==="Sport"?["Punktuelle Überprüfung","Punktuelle Überprüfungen"]:["Gesonderte Leistung","Präsentation, Heft, Übung"]):g.fach==="Mathe"?["Klassenarbeit","Klassenarbeiten"]:["Schriftliche Überprüfung","Schriftliche Überprüfungen"];
-const kaStL=(a,st)=>a.k?{fehlt:"fehlt",nach:"holt nach"}[st]:KAST[st];
+const kaL=(g,pl)=>pl?(g.fach==="Sport"?["Punktuelle Überprüfung","Punktuelle Überprüfungen"]:["Gesonderte Leistung","Präsentation, Heft, Übung"]):g.fach==="Mathe"?["Klassenarbeit","Klassenarbeiten"]:["Praktische Prüfung","Praktische Prüfungen"];
+const kaStL=(a,st)=>a.k||a.pk?{fehlt:"fehlt",nach:"holt nach"}[st]:KAST[st];
 const wTxt=g=>`${kaL(g)[1]} ${kaw(g.fach)} %, Sonstige Mitarbeit ${100-kaw(g.fach)} %`;
 function setKaw(fach,n){if(!FAECHER.includes(fach)||!okKaw({[fach]:n}))return;const o={...(db.kaw||{}),[fach]:n};if(n===KAW0[fach])delete o[fach];if(Object.keys(o).length)db.kaw=o;else delete db.kaw;save();render()}
-const kaSt=a=>{const v=Object.values(a.r);return {p:v.filter(x=>(x.p!=null||x.n)&&!x.st).length,fehlt:v.filter(x=>x.st==="fehlt").length,nach:v.filter(x=>x.st==="nach").length}};
+const kaSt=a=>{const v=Object.values(a.r);return {p:v.filter(x=>(x.p!=null||x.n||a.pk&&ppVoll(a,x))&&!x.st).length,fehlt:v.filter(x=>x.st==="fehlt").length,nach:v.filter(x=>x.st==="nach").length}};
 
 let KD=null,KE={kid:null,i:0,rg:0};
 const kaArt=a=>a.k==="pue"?`${a.art?esc(a.art)+" · ":""}${esc(KMAP[a.b].t)}`:esc(KMAP[a.k].t);
@@ -721,25 +729,30 @@ function lastRg(g){const l=plOf(g.id).filter(a=>a.k==="pue"&&a.rg);if(!l.length)
   for(const [sid,n] of Object.entries(l[l.length-1].rg))if(g.members.includes(sid))o[sid]=n;return Object.keys(o).length?o:null}
 function kaListV(){const g=groupById(view.ka);if(!g){view={tab:view.tab,group:view.ka};return groupV()}
   const PL=!!view.plm,ro=!!g.arch,list=kaOf(g.id,null,PL).reverse(),n=g.members.length,L=kaL(g,PL);
-  const pts=!PL||KD?.k==="sue",SP=PL&&g.fach==="Sport";
+  const PP=!PL&&g.fach==="Sport",pts=!PP&&(!PL||KD?.k==="sue"),SP=PL&&g.fach==="Sport";
   return `<button class="btn ghost" onclick="KD=null;back()">‹ Zurück</button>
   <div class="between" style="flex-wrap:wrap"><h1 style="margin-bottom:4px;min-width:0;overflow-wrap:anywhere">${L[1]}</h1>${ssBtn()}</div><p class="muted" style="margin-top:0">${esc(gName(g))}${g.demo?" · fiktives Beispiel":""}</p>
-  ${ro?"":KD?`<div class="card"><b>${PL?"Neu anlegen":`Neue ${L[0]}`}</b>
+  ${ro?"":KD?`<div class="card"><b>${PL?"Neu anlegen":PP?"Neue praktische Prüfung":`Neue ${L[0]}`}</b>
     ${SP?`<label>Art</label><div class="pick">${PUEART.map(t=>`<button class="${KD.art===t?"on":""}" aria-pressed="${KD.art===t}" onclick="KD.art=${ja(t)};render()">${esc(t)}</button>`).join("")}</div>
     <label>Zählt im Bereich</label><div class="pick" style="grid-template-columns:repeat(2,1fr)">${PUEB.map(b=>`<button class="${KD.b===b?"on":""}" aria-pressed="${KD.b===b}" onclick="KD.b='${b}';render()">${esc(KMAP[b].t)}</button>`).join("")}</div>`
     :PL?`<label>Art</label><div class="pick">${plk(g).map(x=>`<button class="${KD.k===x.k?"on":""}" aria-pressed="${KD.k===x.k}" onclick="KD.k='${x.k}';render()">${esc(x.t)}</button>`).join("")}</div>`:""}
-    <label for="kdt">Titel</label><input id="kdt" maxlength="80" value="${esc(KD.t)}" oninput="KD.t=this.value" placeholder="${SP?"z. B. Handstand, Cooper-Test":PL?(KD.k==="praes"?"z. B. Referat Prismen":KD.k==="port"?"z. B. Heftkontrolle Brüche":"z. B. Übung Terme"):g.fach==="Mathe"?"z. B. KA 2 Brüche":"z. B. Test Regelkunde Basketball"}">
+    <label for="kdt">Titel</label><input id="kdt" maxlength="80" value="${esc(KD.t)}" oninput="KD.t=this.value" placeholder="${PP?"z. B. Bodenturnen Kür":SP?"z. B. Handstand, Cooper-Test":PL?(KD.k==="praes"?"z. B. Referat Prismen":KD.k==="port"?"z. B. Heftkontrolle Brüche":"z. B. Übung Terme"):g.fach==="Mathe"?"z. B. KA 2 Brüche":"z. B. Test Regelkunde Basketball"}">
     <div class="two"><div><label for="kdd">Datum</label><input id="kdd" type="date" value="${esc(KD.d)}" onchange="KD.d=this.value"></div>
     ${pts?`<div><label for="kdm">Höchstpunktzahl</label><input id="kdm" inputmode="decimal" value="${esc(KD.max)}" oninput="KD.max=this.value" placeholder="z. B. 40"></div>`:""}</div>
-    ${pts?`<label>Notenschlüssel (SILP 4.3)</label><div class="pick">${[["-","ohne Kurs"],["E","E-Kurs"],["G","G-Kurs"]].map(([k,t])=>`<button class="${KD.sk===k?"on":""}" aria-pressed="${KD.sk===k}" onclick="KD.sk='${k}';render()">${t}</button>`).join("")}</div>`:`<p class="small muted" style="margin:8px 0 0">Du gibst jedem Kürzel direkt eine Note.${SP&&lastRg(g)?" Die Gruppen übernimmt SoMi von der letzten Überprüfung.":""}</p>`}
+    ${PP?"":pts?`<label>Notenschlüssel (SILP 4.3)</label><div class="pick">${[["-","ohne Kurs"],["E","E-Kurs"],["G","G-Kurs"]].map(([k,t])=>`<button class="${KD.sk===k?"on":""}" aria-pressed="${KD.sk===k}" onclick="KD.sk='${k}';render()">${t}</button>`).join("")}</div>`:`<p class="small muted" style="margin:8px 0 0">Du gibst jedem Kürzel direkt eine Note.${SP&&lastRg(g)?" Die Gruppen übernimmt SoMi von der letzten Überprüfung.":""}</p>`}
+    ${PP?ppEd(KD.pk,"KD"):""}
     <div class="duo" style="margin-top:14px"><button class="btn" onclick="KD=null;render()">Abbrechen</button><button class="btn pri" onclick="addKa(${ja(g.id)})">Anlegen</button></div></div>`
-  :`<p><button class="btn pri" onclick="KD={t:'',d:today(),max:'',sk:${ja(g.kurs||"-")},k:${SP?"'pue'":PL?"'praes'":"null"},art:null,b:'mot'};render();$('#kdt')?.focus()">+ ${SP?"Punktuelle Überprüfung":PL?"Präsentation, Heft oder Übung":L[0]}</button></p>`}
+  :`<p><button class="btn pri" onclick="KD={t:'',d:today(),max:'',sk:${ja(g.kurs||"-")},k:${SP?"'pue'":PL?"'praes'":"null"},art:null,b:'mot',${PP?"pk:[{id:uid(),t:'',w:1}],":""}};render();$('#kdt')?.focus()">+ ${SP?"Punktuelle Überprüfung":PL?"Präsentation, Heft oder Übung":L[0]}</button></p>`}
   ${list.length?list.map(a=>{const c=kaSt(a),z=Object.keys(a.r).filter(id=>kaNote(a,id)),m=z.length?z.reduce((s,id)=>s+Math.round(nWert(kaNote(a,id))),0)/z.length:null;
     return `<button class="card tap row" onclick="KE={kid:${ja(a.id)},i:0,rg:0};go({tab:view.tab,group:${ja(g.id)},ka:${ja(g.id)},plm:${PL},kad:${ja(a.id)}})"><div class="grow"><div class="code">${esc(a.t)}${a.demo?' <span class="tag">Beispiel</span>':""}</div>
-    <div class="muted small">${dDEy(a.d)}${a.k?` · ${kaArt(a)}`:""}${a.max?` · ${fmtP(a.max)} Punkte`:""} · ${c.p} von ${n} eingetragen${c.nach?` · ${c.nach} ${kaStL(a,"nach")}`:""}${m!=null?` · Schnitt ${hid(fmt1(m))}`:""}</div></div><span aria-hidden="true" class="muted">›</span></button>`}).join("")
+    <div class="muted small">${dDEy(a.d)}${a.k?` · ${kaArt(a)}`:""}${a.pk?` · ${a.pk.length} ${a.pk.length===1?"Kriterium":"Kriterien"}`:g.fach==="Sport"&&!a.k?" · schriftlich":""}${a.max?` · ${fmtP(a.max)} Punkte`:""} · ${c.p} von ${n} eingetragen${c.nach?` · ${c.nach} ${kaStL(a,"nach")}`:""}${m!=null?` · Schnitt ${hid(fmt1(m))}`:""}</div></div><span aria-hidden="true" class="muted">›</span></button>`}).join("")
   :`<p class="muted">Noch nichts angelegt.</p>`}
-  <p class="muted small">${SP?"Punktuelle Überprüfungen zählen zu den Sonstigen Leistungen, und zwar im gewählten Bereich (meist Motorik). Du gibst jedem Kürzel direkt eine Note. Die Gruppen (Riegen) teilst du in der Überprüfung ein.":PL?"Präsentationen, Portfolio/Heft und Schriftliche Übungen zählen zur Sonstigen Mitarbeit, jeweils als eigenes Kriterium (Gewicht unter Einstellungen). Bei der Schriftlichen Übung trägst du Punkte ein, sonst direkt die Note.":`Du trägst Punkte ein, SoMi rechnet die Note nach dem Prozentschlüssel aus SILP Mathe 4.3${g.fach==="Mathe"?"":" (Sport hat keinen eigenen Schlüssel)"}. Im Gesamtvorschlag: ${wTxt(g)} (Einstellungen).`}</p>`}
+  <p class="muted small">${SP?"Punktuelle Überprüfungen zählen zu den Sonstigen Leistungen, und zwar im gewählten Bereich (meist Motorik). Du gibst jedem Kürzel direkt eine Note. Die Gruppen (Riegen) teilst du in der Überprüfung ein.":PL?"Präsentationen, Portfolio/Heft und Schriftliche Übungen zählen zur Sonstigen Mitarbeit, jeweils als eigenes Kriterium (Gewicht unter Einstellungen). Bei der Schriftlichen Übung trägst du Punkte ein, sonst direkt die Note.":PP?`Du legst für jede Prüfung die Kriterien und ihr Gewicht fest und bewertest jedes Kriterium vierstufig. Die Note ist der gewichtete Schnitt (Umrechnung wie bei den Beobachtungen). Im Gesamtvorschlag: ${wTxt(g)} (Einstellungen). Ältere schriftliche Überprüfungen bleiben hier stehen und zählen mit.`:`Du trägst Punkte ein, SoMi rechnet die Note nach dem Prozentschlüssel aus SILP Mathe 4.3${g.fach==="Mathe"?"":" (Sport hat keinen eigenen Schlüssel)"}. Im Gesamtvorschlag: ${wTxt(g)} (Einstellungen).`}</p>`}
 function addKa(gid){const g=groupById(gid);if(!g||g.arch)return;const PL=!!view.plm,k=PL?KD.k:null;
+  if(!PL&&g.fach==="Sport"){const t=KD.t.trim(),pk=ppClean(KD.pk);if(!t)return toast("Bitte einen Titel eintragen.");nmWarn(t);if(!okDate(KD.d))return toast("Bitte ein Datum wählen.");
+    if(!pk.length)return toast("Bitte mindestens ein Kriterium eintragen.");
+    const a=touch({id:uid(),gid,t,d:KD.d,pk,r:{},...(g.demo?{demo:true}:{})});db.ka.push(a);KD=null;KE={kid:a.id,i:0,rg:0};save();
+    go({tab:view.tab,group:gid,ka:gid,plm:false,kad:a.id});return go({...view,kae:true})}
   if(PL&&!plk(g).some(x=>x.k===k))return toast("Bitte die Art wählen.");const note=PL&&KMAP[k].pl==="n";
   const art=k==="pue"&&PUEART.includes(KD.art)?KD.art:null,t=KD.t.trim()||art||(PL?KMAP[k].t:""),max=note?null:parseP(KD.max);
   const pue=k==="pue"?{b:PUEB.includes(KD.b)?KD.b:"mot",...(art?{art}:{}),...(lastRg(g)?{rg:lastRg(g)}:{})}:{};
@@ -750,21 +763,22 @@ function addKa(gid){const g=groupById(gid);if(!g||g.arch)return;const PL=!!view.
 
 function kaV(){const a=kaById(view.kad),g=a&&groupById(a.gid);if(!a||!g){view={tab:view.tab,group:view.ka,ka:view.ka,plm:view.plm};return kaListV()}
   if(KE.kid!==a.id)KE={kid:a.id,i:0,rg:0};
-  const ro=!!g.arch,ms=msOf(g),PU=a.k==="pue",mF=kaMs(a,g),NO=plNote(a),gr=NO?[]:kaGr(a.sk,a.max),c=kaSt(a),L=kaL(g,!!a.k);
+  const ro=!!g.arch,ms=msOf(g),PU=a.k==="pue",mF=kaMs(a,g),PK=!!a.pk,NO=plNote(a)||PK,gr=NO?[]:kaGr(a.sk,a.max),c=kaSt(a),L=kaL(g,!!a.k);
   const spg=[1,2,3,4,5,6].map(n=>ms.filter(s=>{const x=kaNote(a,s.id);return x&&Math.round(nWert(x))===n}).length),sum=spg.reduce((s,x)=>s+x,0);
   const schnitt=sum?spg.reduce((s,x,i)=>s+x*(i+1),0)/sum:null;
   const row=(s,i)=>{const x=a.r[s.id]||{},n=kaNote(a,s.id);
     return `<tr onclick="kaGoto(${ja(s.id)})"><th scope="row"><span class="code">${esc(s.code)}</span> ${profTag(s)}${nm(s)}</th>${PU?`<td class="num">${a.rg?.[s.id]||"–"}</td>`:""}
-    ${NO?"":`<td class="num">${x.st?`<span class="muted small">${kaStL(a,x.st)}</span>`:x.p!=null?hid(fmtP(x.p)+(x.mx?` / ${fmtP(x.mx)}`:"")):"–"}</td>`}<td class="num">${NO&&x.st?`<span class="muted small">${kaStL(a,x.st)}</span>`:n?hid(nTxt(n)):"–"}</td><td class="small">${x.na?"NA gewährt":""}</td></tr>`};
+    ${PK?a.pk.map(c=>`<td class="num">${x.v?.[c.id]?hid(STUF[x.v[c.id]].t):"–"}</td>`).join(""):""}${NO?"":`<td class="num">${x.st?`<span class="muted small">${kaStL(a,x.st)}</span>`:x.p!=null?hid(fmtP(x.p)+(x.mx?` / ${fmtP(x.mx)}`:"")):"–"}</td>`}<td class="num">${NO&&x.st?`<span class="muted small">${kaStL(a,x.st)}</span>`:n?hid(nTxt(n)):"–"}</td><td class="small">${x.na?"NA gewährt":""}</td></tr>`};
   return `<button class="btn ghost" onclick="back()">‹ Zurück</button>
   <div class="between"><h1 style="margin-bottom:4px${NO?";font-size:1.4rem":""}">${esc(a.t)}</h1><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${nmBtn()}${ssBtn()}</span></div>
   <p class="muted" style="margin-top:0">${esc(gName(g))}${a.k?` · ${kaArt(a)}`:""} · ${dDEy(a.d)}${NO?"":` · ${fmtP(a.max)} Punkte · Schlüssel ${KASN[a.sk]}`}${a.demo?" · fiktives Beispiel":""}</p>
   ${PU&&!ro&&ms.length?rgBar(a,g):""}
-  ${ro||!ms.length?"":PU&&KE.ein?rgEdit(a,g):`<p><button class="btn pri block" onclick="kaEin()">${NO?"Noten":"Punkte"} eintragen${KE.rg?` (Gruppe ${KE.rg})`:""}</button></p>`}
+  ${PK?`<p class="small muted" style="margin:-4px 0 10px">${a.pk.map(c=>`${esc(c.t)} ${c.w}×`).join(" · ")}</p>`:""}
+  ${ro||!ms.length?"":PU&&KE.ein?rgEdit(a,g):`<p><button class="btn pri block" onclick="kaEin()">${PK?"Bewerten":NO?"Noten":"Punkte"} eintragen${KE.rg?` (Gruppe ${KE.rg})`:""}</button></p>`}
   <div class="card"><b>Notenspiegel</b><div class="spg" style="margin-top:8px">${spg.map((x,i)=>`<div><span class="muted small">${i+1}</span><b>${hid(String(x))}</b></div>`).join("")}</div>
   <p class="small muted" style="margin:8px 0 0">${c.p} ${a.k?"bewertet":"mitgeschrieben"}${c.fehlt?` · ${c.fehlt} ${kaStL(a,"fehlt")}`:""}${c.nach?` · ${c.nach} ${a.k?"holen nach":c.nach===1?"schreibt nach":"schreiben nach"}`:""}${schnitt!=null?` · Schnitt ${hid(fmt1(schnitt))}`:""}. Der Spiegel zählt ganze Noten.</p></div>
   ${kaAusCard(a,g)}
-  ${ms.length?`<div class="card" style="padding:6px 4px;overflow-x:auto"><table class="tbl"><thead><tr><th>Kürzel</th>${PU?`<th class="num">Gruppe</th>`:""}${NO?"":`<th class="num">Punkte</th>`}<th class="num">Note</th><th>Vermerk</th></tr></thead><tbody>${ms.map(row).join("")}</tbody></table></div>`:`<p class="muted">Noch niemand in dieser Gruppe.</p>`}
+  ${ms.length?`<div class="card" style="padding:6px 4px;overflow-x:auto"><table class="tbl"><thead><tr><th>Kürzel</th>${PU?`<th class="num">Gruppe</th>`:""}${PK?a.pk.map(c=>`<th class="num">${esc(c.t)}</th>`).join(""):""}${NO?"":`<th class="num">Punkte</th>`}<th class="num">Note</th><th>Vermerk</th></tr></thead><tbody>${ms.map(row).join("")}</tbody></table></div>`:`<p class="muted">Noch niemand in dieser Gruppe.</p>`}
   ${NO?"":`<div class="card"><b>Notenschlüssel</b><p class="small muted" style="margin:4px 0 8px">SILP Mathe 4.3, ${KASN[a.sk]}. Mindestpunkte auf halbe Punkte gerundet.${kaTend()?" Tendenz: Jede Note ist in drei gleich große Bereiche geteilt (oberes Drittel +, unteres Drittel −).":""}</p>
   <table class="tbl" style="cursor:default"><thead><tr><th>Note</th><th class="num">ab Punkte</th><th class="num">ab %</th></tr></thead><tbody>${gr.map((p,i)=>`<tr style="cursor:default"><td>${i+1}</td><td class="num">${fmtP(p)}</td><td class="num">${KASCHL[a.sk][i]} %</td></tr>`).join("")}<tr style="cursor:default"><td>6</td><td class="num">darunter</td><td class="num"></td></tr></tbody></table></div>`}
   ${ms.length?kaPdfCard(a,g):""}
@@ -773,6 +787,7 @@ function kaV(){const a=kaById(view.kad),g=a&&groupById(a.gid);if(!a||!g){view={t
     <div class="two"><div><label for="ked">Datum</label><input id="ked" type="date" value="${esc(a.d)}" onchange="kaEdit('d',this.value)"></div>
     ${NO?"":`<div><label for="kem">Höchstpunktzahl</label><input id="kem" inputmode="decimal" value="${fmtP(a.max)}" onchange="kaEdit('max',this.value)"></div>`}</div>
     ${NO?"":`<label>Notenschlüssel</label><div class="pick">${[["-","ohne Kurs"],["E","E-Kurs"],["G","G-Kurs"]].map(([k,t])=>`<button class="${a.sk===k?"on":""}" aria-pressed="${a.sk===k}" onclick="kaEdit('sk','${k}')">${t}</button>`).join("")}</div>`}
+    ${PK?ppEd(a.pk,"edit"):""}
     ${PU?`<label>Art</label><div class="pick">${PUEART.map(t=>`<button class="${a.art===t?"on":""}" aria-pressed="${a.art===t}" onclick="kaEdit('art',${ja(t)})">${esc(t)}</button>`).join("")}</div>
     <label>Zählt im Bereich</label><div class="pick" style="grid-template-columns:repeat(2,1fr)">${PUEB.map(b=>`<button class="${a.b===b?"on":""}" aria-pressed="${a.b===b}" onclick="kaEdit('b','${b}')">${esc(KMAP[b].t)}</button>`).join("")}</div>`:""}
     <p style="margin:14px 0 0"><button class="btn ghost danger" onclick="kaDel(${ja(a.id)})">${a.k?"Löschen":`${L[0]} löschen`}</button></p></details>`}`}
@@ -796,7 +811,7 @@ function kaPdfCard(a,g){const hasN=g.members.some(id=>NAMES[id]);
   return `<div class="card"><b>PDF</b><p class="small muted" style="margin:4px 0 8px">Notenspiegel, Auswertung und Liste aller Kürzel zum Abheften. ${isIOS?"Es öffnet sich das Teilen-Fenster: „In Dateien sichern“ oder „Drucken“.":"Die Datei wird heruntergeladen."} Enthält Noten, also nicht am Beamer öffnen.</p>
   ${hasN?`<label class="swr"><span class="grow">Namen ins PDF<span class="sub">Sonst stehen nur die Kürzel drin.</span></span><input type="checkbox" class="sw" ${PDFNM?"checked":""} onchange="PDFNM=this.checked"></label>`:""}
   <button class="btn pri block" onclick="kaPdf(${ja(a.id)})">PDF erstellen</button></div>`}
-async function kaPdf(id){const a=kaById(id),g=a&&groupById(a.gid);if(!a||!g)return;const ms=msOf(g),NO=plNote(a),PU=a.k==="pue",A=kaAus(a,ms),c=kaSt(a);
+async function kaPdf(id){const a=kaById(id),g=a&&groupById(a.gid);if(!a||!g)return;const ms=msOf(g),NO=plNote(a)||!!a.pk,PU=a.k==="pue",A=kaAus(a,ms),c=kaSt(a);
   const d=new Pdf(595,842,40),L=d.M,W=d.W-2*d.M,NMP=PDFNM&&hasNames();
   d.text(L,d.y+16,pTxt(a.t),{size:17,bold:1});d.y+=26;
   d.wrap(pTxt(`${gName(g)}${a.k?` · ${KMAP[a.k].t}${PU?` · ${a.art?a.art+" · ":""}${KMAP[a.b].t}`:""}`:""} · ${dDEy(a.d)}${NO?"":` · ${fmtP(a.max)} Punkte · Schlüssel ${KASN[a.sk]}`} · erstellt am ${dDEy(today())}`),L,W,{size:9.5,color:"muted"});d.y+=8;
@@ -805,6 +820,7 @@ async function kaPdf(id){const a=kaById(id),g=a&&groupById(a.gid);if(!a||!g)retu
   const bw=W/6;spg.forEach((n,i)=>{d.rect(L+i*bw,d.y,bw-6,34,{fill:"soft"});d.text(L+i*bw+(bw-6)/2,d.y+13,String(i+1),{size:9,color:"muted",align:"center"});d.text(L+i*bw+(bw-6)/2,d.y+28,String(n),{size:12,bold:1,align:"center"})});d.y+=44;
   const lines=[`${c.p} ${a.k?"bewertet":"mitgeschrieben"}${c.fehlt?` · ${c.fehlt} ${kaStL(a,"fehlt")}`:""}${c.nach?` · ${c.nach} ${a.k?"holen nach":"schreiben nach"}`:""}${A.schnitt!=null?` · Schnitt ${fmt1(A.schnitt)}`:""}`];
   if(A.n)lines.push(`Beste Note ${nTxt(A.best)} · schwächste ${nTxt(A.low)}${A.pmin!=null?` · Punkte ${fmtP(A.pmin)} bis ${fmtP(A.pmax)} · im Schnitt ${fmt1(A.q*100)} %`:""} · Note 5 oder 6: ${A.u} von ${A.n} (${Math.round(A.u/A.n*100)} %)`);
+  if(a.pk)lines.push(`Kriterien: ${a.pk.map(c=>`${c.t} ${c.w}×`).join(" · ")}. Jedes Kriterium vierstufig (++ + o −), Note = gewichteter Schnitt.`);
   for(const t of lines)d.wrap(pTxt(t),L,W,{size:9.5});
   if(PU)for(const r of rgUsed(a)){const l=ms.filter(s=>a.rg?.[s.id]===r),R=kaAus(a,l);d.wrap(pTxt(`Gruppe ${r}: ${R.n} von ${l.length} bewertet${R.schnitt!=null?` · Schnitt ${fmt1(R.schnitt)} · ${nTxt(R.best)} bis ${nTxt(R.low)}`:""}`),L,W,{size:9.5})}
   d.y+=10;
@@ -812,7 +828,7 @@ async function kaPdf(id){const a=kaById(id),g=a&&groupById(a.gid);if(!a||!g)retu
   const row=(vals,o={})=>{d.need(16);const y=d.y;let x=L;vals.forEach((v,i)=>{d.text(x,y+11,pTxt(v),{size:9.5,bold:o.bold,color:o.color});x+=cols[i][1]});d.y=y+16;d.line(L,d.y-3,L+W,d.y-3)};
   row(cols.map(c=>c[0]),{bold:1,color:"muted"});
   for(const s of ms){const x=a.r[s.id]||{},n=kaNote(a,s.id);
-    row([s.code+(NMP&&NAMES[s.id]?` · ${NAMES[s.id]}`:""),(s.profil||"r")==="zd"?"LE":s.profil==="na"?"NA":"",...(PU?[String(a.rg?.[s.id]||"–")]:[]),...(NO?[]:[x.st?"":x.p!=null?fmtP(x.p)+(x.mx?` / ${fmtP(x.mx)}`:""):"–"]),x.st?kaStL(a,x.st):n?nTxt(n):"–",x.na?"NA gewährt":""])}
+    row([s.code+(NMP&&NAMES[s.id]?` · ${NAMES[s.id]}`:""),(s.profil||"r")==="zd"?"LE":s.profil==="na"?"NA":"",...(PU?[String(a.rg?.[s.id]||"–")]:[]),...(NO?[]:[x.st?"":x.p!=null?fmtP(x.p)+(x.mx?` / ${fmtP(x.mx)}`:""):"–"]),x.st?kaStL(a,x.st):n?nTxt(n):"–",(a.pk&&x.v?a.pk.map(c=>STUF[x.v[c.id]]?.t||"–").join(" ")+" ":"")+(x.na?"NA gewährt":"")])}
   if(!NO){d.y+=12;d.wrap(pTxt(`Notenschlüssel (SILP Mathe 4.3, ${KASN[a.sk]}): `+kaGr(a.sk,a.max).map((p,i)=>`${i+1} ab ${fmtP(p)}`).join(" · ")+" · 6 darunter"),L,W,{size:9,color:"muted"})}
   const name=`somi-${pTxt(a.t).replace(/[^\w-]+/g,"_")}-${a.d}.pdf`;
   if(await giveFile(name,d.bytes(`SoMi · ${gName(g)} · vertraulich`),"application/pdf"))toast("PDF erstellt")}
@@ -829,15 +845,45 @@ function setRg(sid,n){const a=kaById(KE.kid),g=a&&groupById(a.gid);if(!a||a.k!==
 function kaGoto(sid){const a=kaById(view.kad),g=a&&groupById(a.gid);if(!a||!g)return;KE.ein=false;let i=kaMs(a,g).findIndex(s=>s.id===sid);
   if(i<0){KE.rg=0;i=msOf(g).findIndex(s=>s.id===sid)}KE.i=Math.max(0,i);if(!g.arch)return go({...view,kae:true});render();window.scrollTo(0,0)}
 // 0.5.0: Noten direkt eintragen (Präsentation, Heft, punktuelle Überprüfung) füllt wie Erfassen genau den Bildschirm, ohne Scrollen
+/* 0.6.2: Kriterien einer praktischen Prüfung bearbeiten. m="KD" beim Anlegen, m="edit" in der Prüfung */
+const ppClean=pk=>(pk||[]).map(c=>({id:okId(c.id)?c.id:uid(),t:String(c.t||"").trim().slice(0,60),w:PPGW.includes(c.w)?c.w:1})).filter(c=>c.t).slice(0,PPMAX);
+function ppEd(pk,m){const E=m==="edit";
+  return `<label>Kriterien und Gewicht</label><p class="small muted" style="margin:0 0 6px">Jedes Kriterium bewertest du vierstufig. Gewicht 2× zählt doppelt.</p>
+  ${pk.map((c,i)=>`<div class="ppk"><div class="row" style="gap:6px"><input id="ppt${i}" maxlength="60" value="${esc(c.t)}" placeholder="z. B. ${["Technik","Ausführung","Haltung","Rhythmus","Schwierigkeit","Präsentation"][i]||"Kriterium"}" aria-label="Kriterium ${i+1}" ${E?`onchange="ppEdT(${i},this.value)"`:`oninput="KD.pk[${i}].t=this.value"`}>
+    ${pk.length>1?`<button class="btn ghost ic" aria-label="Kriterium ${i+1} entfernen" onclick="${E?`ppDel(${i})`:`KD.pk.splice(${i},1);render()`}">✕</button>`:""}</div>
+    <div class="pick" style="grid-template-columns:repeat(5,1fr);margin-top:6px" role="group" aria-label="Gewicht Kriterium ${i+1}">${PPGW.map(n=>`<button class="${c.w===n?"on":""}" aria-pressed="${c.w===n}" onclick="${E?`ppEdW(${i},${n})`:`KD.pk[${i}].w=${n};render()`}">${n}×</button>`).join("")}</div></div>`).join("")}
+  ${pk.length<PPMAX?`<button class="btn" style="margin-top:8px" onclick="${E?"ppAdd()":"KD.pk.push({id:uid(),t:'',w:1});render();$('#ppt'+(KD.pk.length-1))?.focus()"}">+ Kriterium</button>`:""}`}
+function ppCur(){const a=kaById(view.kad),g=a&&groupById(a.gid);return a&&a.pk&&g&&!g.arch?a:null}
+function ppEdT(i,t){const a=ppCur();if(!a||!a.pk[i])return;const v=String(t).trim().slice(0,60);if(!v){render();return toast("Das Kriterium braucht einen Namen.")}nmWarn(v);a.pk[i].t=v;touch(a);save();render()}
+function ppEdW(i,n){const a=ppCur();if(!a||!a.pk[i]||!PPGW.includes(n))return;a.pk[i].w=n;touch(a);save();render()}
+async function ppAdd(){const a=ppCur();if(!a||a.pk.length>=PPMAX)return;const t=await askText("Neues Kriterium","z. B. Haltung");if(t==null)return;const v=t.trim().slice(0,60);if(!v)return;nmWarn(v);
+  a.pk.push({id:uid(),t:v,w:1});touch(a);save();render();toast("Kriterium ergänzt. Bisherige Noten gelten erst wieder, wenn es bewertet ist.")}
+async function ppDel(i){const a=ppCur();if(!a||!a.pk[i]||a.pk.length<2)return;const c=a.pk[i],n=Object.values(a.r).filter(x=>x.v?.[c.id]).length;
+  if(!await ask(`„${c.t}“ entfernen?${n?` ${n} Bewertungen dazu werden gelöscht.`:""}`,{ok:"Entfernen",danger:true}))return;
+  a.pk.splice(i,1);for(const x of Object.values(a.r))if(x.v){delete x.v[c.id];if(!Object.keys(x.v).length)delete x.v}touch(a);save();render()}
+// Eintragen: pro Kürzel eine Matrix wie in der Runde (Kriterien × vier Stufen)
+function ppCard(a,ms,s,x){const n=kaNote(a,s.id);
+  const mxh=`<div class="mx mxh" aria-hidden="true"><span></span>${Object.entries(STUF).sort((p,q)=>q[0]-p[0]).map(([v,y])=>`<span>${y.l.replace("über","über­")}</span>`).join("")}</div>`;
+  const rows=a.pk.map(c=>`<div class="pad mx" role="group" aria-label="${esc(c.t)}"><span class="seqk"><b>${esc(c.t)}</b>${c.w>1?`<span class="small muted">${c.w}×</span>`:""}</span>${Object.entries(STUF).sort((p,q)=>q[0]-p[0]).map(([v,y])=>{const on=x.v?.[c.id]===v;
+    return `<button data-c="${esc(c.id)}" data-s="${v}" class="${on?"cur":""}" aria-pressed="${on}" onclick="ppSet(${ja(c.id)},'${v}')" aria-label="${esc(c.t)}: ${y.l}">${y.t}</button>`}).join("")}</div>`).join("");
+  return `<div class="card seqc fill"><div class="seqhd">${bigSus(s)}<button class="btn ghost ic" ${KE.i?"":"disabled"} onclick="KE.i--;render()" aria-label="Zurück zum vorigen Kürzel">‹</button><span class="muted small">${KE.i+1}/${ms.length}</span></div>
+  <div class="bar" aria-hidden="true"><i style="width:${Math.round(KE.i/ms.length*100)}%"></i></div>
+  ${x.st?`<p class="small" style="margin:4px 0 0">Vermerkt: ${kaStL(a,x.st)}. Eine Stufe tippen hebt das auf.</p>`:`<p class="small muted" style="margin:4px 0 0">${n?`Note ${hid(nTxt(n))}`:ppVoll(a,x)?"":"Note, sobald alle Kriterien bewertet sind"}</p>`}
+  <div class="mxw" style="grid-template-rows:auto repeat(${a.pk.length},minmax(0,var(--mxr,64px)))">${mxh}${rows}</div>
+  <div class="padwrap"><div class="three"><button class="btn abw" onclick="kaSetSt('fehlt')">fehlt</button><button class="btn abw" onclick="kaSetSt('nach')">holt nach</button><button class="btn pri" onclick="KE.i++;render()">Weiter ›</button></div></div></div>`}
+function ppSet(cid,v){const {a,s}=kaCur();if(!s||!a.pk||!a.pk.some(c=>c.id===cid)||!Object.hasOwn(STUF,v))return;const x={...(a.r[s.id]||{})},w={...(x.v||{})};
+  if(w[cid]===v)delete w[cid];else w[cid]=v;delete x.st;if(Object.keys(w).length)x.v=w;else delete x.v;
+  if(Object.keys(x).length)a.r[s.id]=x;else delete a.r[s.id];touch(a);save();render()}
 function kaEin(){KE.i=0;KE.ein=false;go({...view,kae:true})}
 function kaeV(){const a=kaById(view.kad),g=a&&groupById(a.gid);if(!a||!g||g.arch){view={...view,kae:false};return kaV()}
   if(KE.kid!==a.id)KE={kid:a.id,i:0,rg:0};KE.ein=false;
   return `<h1 class="sr">${esc(a.t)}</h1><div class="erhd"><button class="btn ghost" onclick="back()" aria-label="Zurück">‹</button><b>${esc(a.t)}</b>${hasNames()?`<button class="btn ss${NSHOW?"":" on"}" onclick="NSHOW=!NSHOW;render()" aria-pressed="${!NSHOW}">${NSHOW?"Namen aus":"Namen an"}</button>`:""}<button class="btn ss ic${SHOW?" on":""}" onclick="SHOW=!SHOW;render()" aria-pressed="${SHOW}" aria-label="${SHOW?"Noten verbergen":"Noten zeigen"}">${EYE}</button></div>
   ${a.k==="pue"&&rgUsed(a).length?rgBar(a,g,true):""}${kaCard(a,kaMs(a,g))}`}
-function kaCard(a,ms){if(KE.i>=ms.length){const nx=a.k==="pue"&&KE.rg?rgUsed(a).find(n=>n>KE.rg):null;return `<div class="card seqdone"><b style="font-size:1.2rem">${KE.rg?`Gruppe ${KE.rg} fertig`:"Alle durch"}</b><p>${plNote(a)?`${ms.filter(s=>kaNote(a,s.id)).length} von ${ms.length} bewertet`:`${kaSt(a).p} von ${ms.length} mit Punkten`}.</p>${plNote(a)?`<p style="margin:8px 0"><button class="btn block" onclick="back()">Zur Übersicht</button></p>`:""}
+function kaCard(a,ms){if(KE.i>=ms.length){const nx=a.k==="pue"&&KE.rg?rgUsed(a).find(n=>n>KE.rg):null;return `<div class="card seqdone"><b style="font-size:1.2rem">${KE.rg?`Gruppe ${KE.rg} fertig`:"Alle durch"}</b><p>${plNote(a)||a.pk?`${ms.filter(s=>kaNote(a,s.id)).length} von ${ms.length} bewertet`:`${kaSt(a).p} von ${ms.length} mit Punkten`}.</p>${plNote(a)||a.pk?`<p style="margin:8px 0"><button class="btn block" onclick="back()">Zur Übersicht</button></p>`:""}
   ${nx?`<p><button class="btn pri block" onclick="KE.rg=${nx};KE.i=0;render()">Weiter mit Gruppe ${nx} ›</button></p>`:""}
   <p class="row" style="flex-wrap:wrap;margin-bottom:0"><button class="btn" onclick="KE.i=${ms.length-1};render()">‹ Letzte ansehen</button><button class="btn" onclick="KE.i=0;render()">Von vorn</button></p></div>`;}
   const s=ms[KE.i],x=a.r[s.id]||{},zd=(s.profil||"r")==="zd",na=s.profil==="na",max=x.mx||a.max;
+  if(a.pk)return ppCard(a,ms,s,x);
   if(plNote(a))return `<div class="card kan fill"><div class="between"><b>${KE.rg?`Gruppe ${KE.rg}: `:""}${KE.i+1} von ${ms.length}</b><span class="muted small">${kaSt(a).p} bewertet</span></div>
   <div class="bar" aria-hidden="true"><i style="width:${Math.round(KE.i/ms.length*100)}%"></i></div>
   ${bigSus(s)}
@@ -894,7 +940,7 @@ async function kaDel(id){const a=kaById(id);if(!a)return;
   undoToast("Gelöscht",()=>{db.del=db.del.filter(x=>x!==id);db.ka.push(touch(a));save();render()})}
 function kaSusV(s,g){const list=kaOf(g.id);if(!list.length)return "";
   return `<ul class="obsl">${list.map(a=>{const x=a.r[s.id]||{},n=kaNote(a,s.id);
-    return `<li><div class="grow"><span class="small muted">${dDEy(a.d)} · ${kaL(g)[0]}</span><br><b>${esc(a.t)}</b>: ${x.st?`<span class="muted">${KAST[x.st]}</span>`:x.p!=null?`${hid(fmtP(x.p))} von ${fmtP(x.mx||a.max)} Punkten · Note ${hid(nTxt(n))}`:`<span class="muted">nichts eingetragen</span>`}${x.na?` <span class="tag na">NA gewährt</span>`:""}${x.nat?` <span class="small">${esc(x.nat)}</span>`:""}</div></li>`}).join("")}</ul>`}
+    return `<li><div class="grow"><span class="small muted">${dDEy(a.d)} · ${kaL(g)[0]}</span><br><b>${esc(a.t)}</b>: ${a.pk?(x.st?`<span class="muted">${kaStL(a,x.st)}</span>`:x.v?`${a.pk.map(c=>`${esc(c.t)} ${x.v[c.id]?hid(STUF[x.v[c.id]].t):"–"}`).join(" · ")}${n?` · Note ${hid(nTxt(n))}`:" · unvollständig"}`:`<span class="muted">nichts eingetragen</span>`):x.st?`<span class="muted">${KAST[x.st]}</span>`:x.p!=null?`${hid(fmtP(x.p))} von ${fmtP(x.mx||a.max)} Punkten · Note ${hid(nTxt(n))}`:`<span class="muted">nichts eingetragen</span>`}${x.na?` <span class="tag na">NA gewährt</span>`:""}${x.nat?` <span class="small">${esc(x.nat)}</span>`:""}</div></li>`}).join("")}</ul>`}
 function demoPl(g){const n=["2","1-","3+","2-",null,"3","2+","4"],a={id:uid(),gid:g.id,t:"Referat (fiktiv)",d:daysAgo(12),k:"praes",r:{},upd:Date.now(),demo:true};
   g.members.forEach((sid,i)=>{if(n[i])a.r[sid]={n:n[i]}});return a}
 function demoPue(g){const n=["2+","3","2-",null,"3+","1-"],a={id:uid(),gid:g.id,t:"Handstand (fiktiv)",d:daysAgo(5),k:"pue",b:"mot",art:"Demonstration",rg:{},r:{},upd:Date.now(),demo:true};
@@ -1165,7 +1211,7 @@ function groupV(){const g=groupById(view.group);if(!g){view={tab:"gruppen"};retu
     :b("Stundenstatus erfassen",`erStart(${id},'s')`," pri")+b("Ganze Klasse bewerten",`erStart(${id},'k')`)+b("Einzeln bewerten",`erStart(${id},'e')`)}</div>
     ${ms.length&&stale(g).length?`<p class="small" style="margin:8px 0 0"><b>Seit 2 Wochen ohne Eintrag:</b> ${stale(g).map(x=>esc(x.code)).join(", ")}</p>`:""}`}
   <h2>Auswerten</h2><div class="gbtn">${b(M?"Übersicht Sonstige Mitarbeit":"Übersicht Sonstige Leistungen",`go({tab:view.tab,group:${id},ov:${id}})`)}${M?"":b("Übersicht Stundenstatus",`go({tab:view.tab,group:${id},ov:${id},att:true})`)}${b("Stunden",`go({tab:view.tab,group:${id},std:${id}})`)}</div>
-  <h2>Leistungen und Listen</h2><div class="gbtn">${b((M?"Klassenarbeiten":"Schriftliche Überprüfungen")+n(kaOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id}})`)}${b((M?"Präsentation, Heft, Übung":"Punktuelle Überprüfungen")+n(plOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id},plm:true})`)}${b("Rückläufe"+n(nrl),`RD=null;go({tab:view.tab,group:${id},rl:${id}})`)}</div>
+  <h2>Leistungen und Listen</h2><div class="gbtn">${b((M?"Klassenarbeiten":"Praktische Prüfungen")+n(kaOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id}})`)}${b((M?"Präsentation, Heft, Übung":"Punktuelle Überprüfungen")+n(plOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id},plm:true})`)}${b("Rückläufe"+n(nrl),`RD=null;go({tab:view.tab,group:${id},rl:${id}})`)}</div>
   <h2>Kinder (${ms.length})</h2>
   ${ro?"":SD?`<div class="card"><b>Schüler:in hinzufügen</b>
     <div class="sub" style="margin-top:6px">Nur Kürzel nach dem Muster Klasse-Nummer. Namen trägst du getrennt unter „Namen eintragen“ ein.</div>
@@ -1374,7 +1420,7 @@ async function susPdf(sid,gid){const s=susById(sid),g=groupById(gid);if(!s||!g||
   // Klassenarbeiten / schriftliche Überprüfungen
   const ka=kaOf(g.id,from);
   if(ka.length){sec(kaL(g)[1]);row([[0,62,"Datum"],[66,190,"Titel"],[260,110,"Punkte"],[374,W-374,"Note"]],{bold:1,color:"muted"});
-    ka.forEach(a=>{const x=a.r[s.id]||{},n=kaNote(a,s.id);row([[0,62,dDEy(a.d)],[66,190,a.t],[260,110,x.st?KAST[x.st]:x.p!=null?`${fmtP(x.p)} von ${fmtP(x.mx||a.max)}`:"–"],[374,W-374,(n?n:"–")+(x.na?" (NA gewährt)":"")]])});
+    ka.forEach(a=>{const x=a.r[s.id]||{},n=kaNote(a,s.id);row([[0,62,dDEy(a.d)],[66,190,a.t],[260,110,a.pk?(x.st?kaStL(a,x.st):x.v?a.pk.map(c=>pTxt(STUF[x.v[c.id]]?.t||"–")).join(" "):"–"):x.st?KAST[x.st]:x.p!=null?`${fmtP(x.p)} von ${fmtP(x.mx||a.max)}`:"–"],[374,W-374,(n?n:"–")+(x.na?" (NA gewährt)":"")]])});
     const k=kaMean(g.id,s.id,from),t=gesamt(!zb&&genug(zs)?noteMean(zs):null,k,g.fach);
     d.y+=4;d.wrap(`Schnitt: ${pTxt(noteTxt(k))} · Gesamtvorschlag: ${pTxt(t==null?"–":noteTxt(t))}`,L,W,{size:10.5,bold:1});d.wrap(`Gewichtung: ${wTxt(g)}.`,L,W,{size:9,color:"muted"})}
   // Sport: Stundenstatus
@@ -1431,9 +1477,9 @@ function notenSet(){return `  <div class="card"><h2 style="margin-top:0">Kriteri
   <div class="card"><h2 style="margin-top:0">Umrechnung Stufen → Note</h2><p class="small muted" style="margin:0 0 8px">Jede Stufe zählt mit diesem Notenwert. SoMi mittelt erst je Kriterium, dann über die Kriterien (mit Gewicht). Das Ergebnis wird auf Drittel gerundet: 2,33 → 2−, 2,67 → 3+. Das Ergebnis ist ein Vorschlag.</p>
   ${Object.entries(STUF).sort((a,b)=>b[0]-a[0]).map(([v,x])=>`<div class="row" style="margin:6px 0"><label for="stw${v}" class="grow" style="margin:0"><b>${x.t}</b> ${x.l}</label><input id="stw${v}" inputmode="decimal" style="width:6em;text-align:right" value="${String(stw()[v]).replace(".",",")}" onchange="setStw('${v}',this.value)"></div>`).join("")}
   <p class="small muted" style="margin:6px 0 0">Der Notenwert steht klein auf jedem Knopf. Einen Notenvorschlag gibt es ab 3 Beobachtungen in mindestens 2 Kriterien. Bezug zum SILP: „erfüllt“ heißt Anker „gut“ erreicht, „kaum erfüllt“ heißt Anker „ausreichend“ nicht erreicht.${db.stw?` <button class="btn ghost small" onclick="delete db.stw;save();render()">Zurücksetzen</button>`:""}</p></div>
-  <div class="card"><h2 style="margin-top:0">Schriftliche Leistungen</h2><p class="small muted" style="margin:0">Klassenarbeiten in Mathe, schriftliche Überprüfungen in Sport. Notenschlüssel nach SILP Mathe 4.3 (Mindestprozent für 1 bis 5): ohne Kursdifferenzierung 85/70/55/40/20, E- und G-Kurs 87/73/59/45/18. Den Schlüssel wählst du pro Arbeit.</p>
-  <div class="sub" style="margin:14px 0 4px;font-weight:700">Anteil am Gesamtvorschlag</div><p class="small muted" style="margin:0 0 6px">Der Rest ist die Sonstige Mitarbeit. Mathe laut SILP: 60 %.</p>
-  ${FAECHER.map(f=>`<div style="margin:8px 0"><div class="small" style="font-weight:700;margin-bottom:4px">${f}</div><div class="pick" style="grid-template-columns:repeat(6,1fr)" role="group" aria-label="Anteil schriftlich ${f}">${[20,30,40,50,60,70].map(n=>`<button class="${kaw(f)===n?"on":""}" aria-pressed="${kaw(f)===n}" onclick="setKaw('${f}',${n})">${n} %</button>`).join("")}</div></div>`).join("")}
+  <div class="card"><h2 style="margin-top:0">Schriftliche Leistungen</h2><p class="small muted" style="margin:0">Klassenarbeiten in Mathe, praktische (und ältere schriftliche) Prüfungen in Sport. Notenschlüssel nach SILP Mathe 4.3 (Mindestprozent für 1 bis 5): ohne Kursdifferenzierung 85/70/55/40/20, E- und G-Kurs 87/73/59/45/18. Den Schlüssel wählst du pro Arbeit.</p>
+  <div class="sub" style="margin:14px 0 4px;font-weight:700">Anteil am Gesamtvorschlag</div><p class="small muted" style="margin:0 0 6px">Der Rest ist die Sonstige Mitarbeit. Mathe laut SILP: 60 %. Sport: Startwert 30 % (deine Wahl), legt euer Leistungskonzept fest.</p>
+  ${FAECHER.map(f=>`<div style="margin:8px 0"><div class="small" style="font-weight:700;margin-bottom:4px">${f}</div><div class="pick" style="grid-template-columns:repeat(6,1fr)" role="group" aria-label="Anteil ${f}">${(f==="Sport"?[10,20,30,40,50,60]:[20,30,40,50,60,70]).map(n=>`<button class="${kaw(f)===n?"on":""}" aria-pressed="${kaw(f)===n}" onclick="setKaw('${f}',${n})">${n} %</button>`).join("")}</div></div>`).join("")}
   <label class="swr"><span class="grow">Noten mit + und −<span class="sub">Jede Note wird in drei gleich große Punktbereiche geteilt. Das steht nicht im SILP, es ist deine Festlegung.</span></span><input type="checkbox" class="sw" ${kaTend()?"checked":""} onchange="db.kaTend=this.checked;save();render()"></label></div>
 `}
 function sichSet(){return `  ${lockV()}
