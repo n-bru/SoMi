@@ -2,6 +2,10 @@
 
 Hinweis: Die Abschnitte unten beschreiben den Stand ab 0.4.10. Neuere Änderungen stehen im folgenden Abschnitt und in `AENDERUNGEN.md`. Weicht der Code ab, gilt der Code.
 
+## Neu in 0.6.9 (29.11.2026)
+- **Kriterien-Spalten:** Übersicht und Notenliste zeigen den Schnitt je Kriterium. ↗/↘ = besser/schwächer geworden (neuere gegen ältere Hälfte der Einträge, ab 4 Einträgen, Unterschied ab einem Drittel Note).
+- **Rückmeldung** auf der Kürzel-Seite und im PDF pro Kürzel: Stärken (Kriterien deutlich besser als der eigene Schnitt oder ab 1,8, mit Ankertext „gut“), Entwicklungsfelder (deutlich schwächer oder ab 3,7, mit nächstem Ziel aus dem Anker), Tendenz insgesamt. Nicht bei Förderplanzielen.
+
 ## Neu in 0.6.6 (29.11.2026)
 - **Studientage:** Lerngruppe → „+ Studientag“. Kürzel antippen = Aufgaben abgegeben (✓). Titel und Datum unter „Bearbeiten“. Liegt bei den Rückläufen (Art „Studientag“), zählt nicht zur Note, erscheint nicht als Hinweis auf „Heute“. Steht im PDF pro Kürzel und in der Notenliste. Beim Import alter Noten wird eine Spalte „Studientag“ übernommen.
 - **PDF pro Kürzel:** eigener Abschnitt für gesonderte Leistungen (Präsentation, Mappe, Heft, Übung bzw. punktuelle Überprüfungen).

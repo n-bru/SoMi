@@ -115,6 +115,7 @@ body:has(.padwrap) .toast{bottom:auto;top:max(12px,env(safe-area-inset-top))} /*
 .hide{letter-spacing:2px;color:var(--muted);font-size:.7em}
 .tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.tbl th,.tbl td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl thead th{font-size:.78rem;color:var(--muted);font-weight:700}.tbl tbody tr{cursor:pointer}.tbl .num{text-align:right}.tbl .verl{white-space:normal;font-weight:700}
+.tbl .tpf{font-weight:900;margin-left:2px}.tpf.up{color:var(--acc)}.tpf.dn{color:var(--down)}
 .tbl .old{color:var(--down);font-weight:700}
 .obsl{list-style:none;padding:0;margin:8px 0}.obsl li{display:flex;align-items:center;gap:4px;padding:8px 0;border-top:1px solid var(--line)}
 .head{display:flex;align-items:center;gap:10px;margin:2px 0 4px}.head .kl{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -209,7 +210,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.8",SOMI_STAND="29.11.2026";
+const SOMI_VERSION="0.6.9",SOMI_STAND="29.11.2026";
 const KEY="somi-v1";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -422,6 +423,20 @@ const fmtW=x=>String(x).replace(".",",");
 const genug=a=>a.length>=3&&new Set(a.map(okey)).size>=2;
 const vorschlag=a=>genug(a)?noteTxt(noteMean(a)):"–";
 function noteMean(a){let s=0,w=0;for(const k of new Set(a.map(okey))){const g=kgw(k);s+=g*mean(a.filter(o=>okey(o)===k));w+=g}return w?s/w:null}
+/* 0.6.9 (Nick 29.11.2026, „differenziertere Rückmeldung“): Tendenz je Kriterium, Kriterien-Spalten, Stärken und Entwicklungsfelder.
+   Tendenz: Schnitt der neueren gegen die ältere Hälfte der Einträge (nach Datum), ab 4 Einträgen; Unterschied ab einem Drittel Note. 1 = besser, -1 = schwächer. */
+function tend(a){if(a.length<4)return 0;const b=[...a].sort((x,y)=>x.d.localeCompare(y.d)||(x.upd||0)-(y.upd||0)),h=Math.floor(b.length/2),df=mean(b.slice(b.length-h))-mean(b.slice(0,h));return df<=-.34?1:df>=.34?-1:0}
+const TTXT={1:"besser",0:"gleich",[-1]:"schwächer"},TPF=t=>t>0?'<span class="tpf up" aria-label="besser geworden">↗</span>':t<0?'<span class="tpf dn" aria-label="schwächer geworden">↘</span>':"";
+const KKZ={qual:"Qual.",kont:"Bet.",selbst:"Selbst.",hausa:"HA",koop:"Koop.",fach:"Fachspr.",werk:"Werkz.",praes:"Präs.",port:"Heft",sue:"SÜ",mot:"Motorik",kog:"Wissen",soz:"Sozial",arb:"Arbeit",imp:"Übern."};
+// Kriterien einer Lerngruppe, zu denen es im Zeitraum Einträge gibt (ohne Förderplanziele)
+const krSpalten=(g,alle)=>KRIT.filter(K=>(K.k==="imp"||kF(K)===fOf(g)&&!K.nogw&&K.k!=="lez")&&alle.some(o=>o.k===K.k));
+// Stärken und Entwicklungsfelder aus den zählenden Einträgen z (nur Kriterien, keine Förderplanziele)
+function rueck(z){const ks=[...new Set(z.map(o=>o.k))].filter(k=>KMAP[k]&&k!=="lez").map(k=>{const a=z.filter(o=>o.k===k);return {K:KMAP[k],a,m:mean(a),t:tend(a)}}).filter(x=>x.a.length>=2);
+  if(!ks.length)return null;const all=noteMean(z),srt=[...ks].sort((x,y)=>x.m-y.m);
+  const st=srt.filter(x=>x.m<=1.8||ks.length>1&&x.m<=all-.3).slice(0,2),en=[...srt].reverse().filter(x=>!st.includes(x)&&(x.m>=3.7||ks.length>1&&x.m>=all+.3)).slice(0,2);
+  const anc=(x,ziel)=>x.K.gut?.length?(ziel?`: nächstes Ziel: ${x.K.gut[0]}`:`: ${x.K.gut.slice(0,2).join("; ")}`):"";
+  return {st:st.map(x=>`${x.K.t} (${pTxt(noteTxt(x.m))})${anc(x)}.`),en:en.map(x=>`${x.K.t} (${pTxt(noteTxt(x.m))})${anc(x,1)}.`),t:tend(z),
+    eben:ks.length>1&&!st.length&&!en.length,ks:ks.map(x=>`${x.K.t}: ${TTXT[x.t]}`)}}
 const fmtMB=n=>(n/1e6<.1?"unter 0,1":(n/1e6).toFixed(1).replace(".",","))+" MB";
 const fmt1=x=>x==null?"–":x.toFixed(1).replace(".",",");
 // Sichtschutz: Noten sind nach jedem Start verborgen, bis du sie zeigst
@@ -633,28 +648,30 @@ function ovV(){const g=groupById(view.ov);if(!g){view={tab:view.tab,group:view.o
   const from=ovFrom();
   const all=[...obsOf(g.id).filter(o=>o.d>=from),...plObs(g.id,null,from)];
   const ms=g.members.map(susById).filter(Boolean).sort((a,b)=>byNum(a.code,b.code)),lim=daysAgo(14),hasKa=kaOf(g.id,from).length>0;
+  const KC=krSpalten(g,all.filter(o=>!o.fb));
   const rows=ms.map(s=>{const os=all.filter(o=>o.sid===s.id).sort((a,b)=>a.d.localeCompare(b.d)||a.upd-b.upd),z=zaehl(s,g,os.filter(o=>!o.fb)),zb=zdBer(s,g);
     const last=os.length?os[os.length-1].d:null,old=!os.some(o=>o.d>=lim);
     return `<tr onclick="go({tab:view.tab,group:${ja(g.id)},sus:${ja(s.id)}})"><th scope="row"><span class="code">${esc(s.code)}</span>${(s.profil||"r")!=="r"?` <span class="tag ${s.profil}">${s.profil==="zd"?"LE":"NA"}</span>`:""}${nm(s)}</th>
-    <td class="num">${z.length}${os.length>z.length?`<span class="muted small"> +${os.length-z.length}</span>`:""}</td><td class="num">${zb?'<span class="small muted">Bericht</span>':genug(z)?hid(vorschlag(z)):"–"}</td>${hasKa?(()=>{const k=kaMean(g.id,s.id,from),t=gesamt(!zb&&genug(z)?noteMean(z):null,k,g.fach);return `<td class="num">${k==null?"–":hid(noteTxt(k))}</td><td class="num"><b>${t==null?"–":hid(noteTxt(t))}</b></td>`})():""}
+    <td class="num">${z.length}${os.length>z.length?`<span class="muted small"> +${os.length-z.length}</span>`:""}</td>${KC.map(K=>{const a=z.filter(o=>o.k===K.k);return `<td class="num">${a.length?hid(noteTxt(mean(a)))+(SHOW?TPF(tend(a)):""):"–"}</td>`}).join("")}<td class="num">${zb?'<span class="small muted">Bericht</span>':genug(z)?hid(vorschlag(z)):"–"}</td>${hasKa?(()=>{const k=kaMean(g.id,s.id,from),t=gesamt(!zb&&genug(z)?noteMean(z):null,k,g.fach);return `<td class="num">${k==null?"–":hid(noteTxt(k))}</td><td class="num"><b>${t==null?"–":hid(noteTxt(t))}</b></td>`})():""}
     <td class="num">${(n=>n?hid(String(n)):"–")(stOf(g.id,s.id,from).length)}</td><td class="verl nar">${z.slice(-6).map(o=>hid(oTxt(o))).join(" ")||"–"}</td><td class="small nar${old?" old":""}">${last?dDEy(last).slice(0,6):"–"}</td></tr>`}).join("");
   return `<button class="btn ghost" onclick="back()">‹ Zurück</button>
   <div class="between"><h1 style="margin-bottom:4px">Übersicht</h1><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${nmBtn()}${ssBtn()}</span></div><p class="muted" style="margin-top:0">${esc(gName(g))} · ${hasKa?"Sonstige Mitarbeit und Klassenarbeiten":"Sonstige Mitarbeit"}</p>
   ${perPick()}
-  ${ms.length?`<div class="card" style="padding:6px 4px;overflow-x:auto"><table class="tbl"><thead><tr><th>Kürzel</th><th class="num">Einträge</th><th class="num">${hasKa?"SoMi":"Note"}</th>${hasKa?`<th class="num">KA</th><th class="num">Gesamt</th>`:""}<th class="num" title="massive Unterrichtsstörungen">Stör.</th><th class="nar">Verlauf</th><th class="nar">zuletzt</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="muted">Noch niemand in dieser Gruppe.</p>`}
-  <details class="small muted leg"><summary>Erklärung zur Tabelle</summary><p style="margin:6px 0 0">Verlauf: neueste Stufe rechts (++ + o −). „+2“ heißt: 2 weitere Einträge, die nicht zählen (alte Rückmeldungen oder Kriterien bei Förderplanzielen). Rot: seit 2 Wochen kein Eintrag. „Note“ ist ein rechnerischer Vorschlag aus den Stufen (Umrechnung unter Einstellungen). ${hasKa?` „KA“: Schnitt der ${esc(kaL(g)[1])}. „Gesamt“: ${wTxt(g)}, nur wenn beides da ist. Ins Zeugnis kommt eine ganze Note.`:""} „Stör.“: massive Unterrichtsstörungen, zählen nicht zur Note. Laut SILP zählt die Gesamtentwicklung: Du entscheidest die Note.</p></details>
+  ${ms.length?`<div class="card" style="padding:6px 4px;overflow-x:auto"><table class="tbl"><thead><tr><th>Kürzel</th><th class="num">Einträge</th>${KC.map(K=>`<th class="num" title="${esc(K.t)}">${esc(KKZ[K.k]||K.t)}</th>`).join("")}<th class="num">${hasKa?"SoMi":"Note"}</th>${hasKa?`<th class="num">KA</th><th class="num">Gesamt</th>`:""}<th class="num" title="massive Unterrichtsstörungen">Stör.</th><th class="nar">Verlauf</th><th class="nar">zuletzt</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="muted">Noch niemand in dieser Gruppe.</p>`}
+  <details class="small muted leg"><summary>Erklärung zur Tabelle</summary><p style="margin:6px 0 0">Verlauf: neueste Stufe rechts (++ + o −). „+2“ heißt: 2 weitere Einträge, die nicht zählen (alte Rückmeldungen oder Kriterien bei Förderplanzielen). Rot: seit 2 Wochen kein Eintrag. „Note“ ist ein rechnerischer Vorschlag aus den Stufen (Umrechnung unter Einstellungen). ${hasKa?` „KA“: Schnitt der ${esc(kaL(g)[1])}. „Gesamt“: ${wTxt(g)}, nur wenn beides da ist. Ins Zeugnis kommt eine ganze Note.`:""} Kriterien-Spalten: Schnitt je Kriterium; ↗ besser, ↘ schwächer geworden (neuere gegen ältere Hälfte der Einträge, ab 4 Einträgen). „Stör.“: massive Unterrichtsstörungen, zählen nicht zur Note. Laut SILP zählt die Gesamtentwicklung: Du entscheidest die Note.</p></details>
   ${grpPdfCard(g)}
   ${g.arch?"":`<p class="row" style="flex-wrap:wrap"><button class="btn pri" onclick="erStart(${ja(g.id)})">Erfassen</button><button class="btn" onclick="KD=null;go({tab:view.tab,group:${ja(g.id)},ka:${ja(g.id)}})">${kaL(g)[1]}</button>${g.fach==="Sport"?`<button class="btn" onclick="go({tab:view.tab,group:${ja(g.id)},ov:${ja(g.id)},att:true})">Stundenstatus</button>`:""}</p>`}`}
 
 // Auf der Seite einer Schülerin, eines Schülers: Einträge dieser Lerngruppe
 function susObsV(s,g){const from=ovFrom(),os=[...obsOf(g.id,s.id).filter(o=>o.d>=from),...plObs(g.id,s.id,from)].sort((a,b)=>b.d.localeCompare(a.d)||b.upd-a.upd),z=zaehl(s,g,os.filter(o=>!o.fb)),ro=!!g.arch,lz=lezOf(s,fOf(g)),zb=zdBer(s,g);
-  const per=lz.length?"":KRIT.map(K=>{const a=z.filter(o=>o.k===K.k);return a.length?`<span class="tag">${esc(K.t)}: ${hid(noteTxt(mean(a)))} (${a.length})</span>`:""}).join(" ");
+  const per=lz.length?"":KRIT.map(K=>{const a=z.filter(o=>o.k===K.k);return a.length?`<span class="tag">${esc(K.t)}: ${hid(noteTxt(mean(a)))}${SHOW?TPF(tend(a)):""} (${a.length})</span>`:""}).join(" ");
+  const rk=lz.length?null:rueck(z),rkBox=rk?`<div class="small" style="margin:4px 0 10px">${!SHOW?`<span class="muted">Rückmeldung (Stärken, Entwicklungsfelder) siehst du mit „Noten zeigen“.</span>`:`${rk.st.length?`<div><b>Stärken:</b> ${rk.st.map(esc).join(" ")}</div>`:""}${rk.en.length?`<div style="margin-top:3px"><b>Entwicklungsfelder:</b> ${rk.en.map(esc).join(" ")}</div>`:""}${rk.eben?`<div>Die Kriterien liegen nah beieinander.</div>`:""}<div style="margin-top:3px"><b>Tendenz:</b> ${rk.t>0?"besser geworden":rk.t<0?"schwächer geworden":"gleich geblieben"}</div>`}</div>`:"";
   const sz=lz.map(q=>[q,z.filter(o=>o.z===q.id)]),tb=sz.map(([q,a])=>lezSatz(q,a)).filter(Boolean);
   const lzBox=lz.length?`<div style="margin:6px 0 10px"><b class="small">Förderplanziele</b>${sz.map(([q,a])=>`<div class="small" style="margin:4px 0">${esc(q.t)} <span class="muted">(${a.length} ${a.length===1?"Eintrag":"Einträge"}${a.length?`, ${hid(lezStand(a))}`:""})</span></div>`).join("")}
     ${tb.length?`<div class="small" style="margin-top:8px"><b>Textbausteine fürs Zeugnis</b>${tb.map(t=>`<div style="margin:3px 0">${hid(esc(t))}</div>`).join("")}</div>`:""}</div>`:"";
   return `<div class="card"><div class="between"><b>Sonstige Mitarbeit in ${esc(gName(g))}</b>${ssBtn()}</div>
   <p class="small muted" style="margin:8px 0 4px">Zeitraum für Einträge, Notenvorschlag und PDF (wie in der Übersicht)</p>${perPick(6)}
-  <p class="small muted" style="margin:6px 0">${z.length} zählende ${z.length===1?"Beobachtung":"Beobachtungen"}${lz.length?" zu den Förderplanzielen":os.length>z.length?`, ${os.length-z.length} nur Rückmeldung`:""} · ${zb?"Zeugnis: Bericht statt Note":genug(z)?`Notenvorschlag ${hid(vorschlag(z))}`:`Notenvorschlag ab 3 Beobachtungen in 2 ${lz.length?"Zielen":"Kriterien"}`}</p>${per?`<p style="display:flex;flex-wrap:wrap;gap:6px">${per}</p>`:""}${lzBox}
+  <p class="small muted" style="margin:6px 0">${z.length} zählende ${z.length===1?"Beobachtung":"Beobachtungen"}${lz.length?" zu den Förderplanzielen":os.length>z.length?`, ${os.length-z.length} nur Rückmeldung`:""} · ${zb?"Zeugnis: Bericht statt Note":genug(z)?`Notenvorschlag ${hid(vorschlag(z))}`:`Notenvorschlag ab 3 Beobachtungen in 2 ${lz.length?"Zielen":"Kriterien"}`}</p>${per?`<p style="display:flex;flex-wrap:wrap;gap:6px">${per}</p>`:""}${rkBox}${lzBox}
   ${os.length?`<ul class="obsl">${os.map(o=>`<li><div class="grow"><span class="small muted">${dDEy(o.d)} · ${esc(zLab(o,s))}</span><br><b>${o.fb?`<span class="muted">Rückmeldung</span> ${hid(oTxt(o))}`:hid(oTxt(o))}</b>${o.t?` <span class="small">${esc(o.t)}</span>`:""}</div>
   ${ro?"":o.pl?`<span class="small muted">gesondert</span>`:`${o.fb?`<button class="btn ghost small" aria-label="Alter Eintrag als Rückmeldung, zählt nicht. Tippen: zählt" onclick="obsFb(${ja(o.id)})">zählt nicht</button>`:""}<button class="btn ghost small danger" aria-label="Eintrag löschen" onclick="obsDel(${ja(o.id)})">✕</button>`}</li>`).join("")}</ul>`:`<p class="muted small">${OVP==="all"?"Noch keine Einträge.":"Keine Einträge in diesem Zeitraum."}</p>`}
   ${ro?"":lz.length?`<p style="margin-bottom:0"><button class="btn" onclick="ER={...erNeu(${ja(g.id)},'k'),i:${Math.max(0,msOf(g).findIndex(x=>x.id===s.id))}};go({tab:view.tab,group:${ja(g.id)},erf:${ja(g.id)}})">Ziele für ${esc(s.code)} bewerten</button></p>`:`<p style="margin-bottom:0"><button class="btn" onclick="ER={...erNeu(${ja(g.id)},'e'),sel:[${ja(s.id)}]};go({tab:view.tab,group:${ja(g.id)},erf:${ja(g.id)}})">Für ${esc(s.code)} erfassen</button></p>`}</div>
@@ -1434,8 +1451,11 @@ async function susPdf(sid,gid){const s=susById(sid),g=groupById(gid);if(!s||!g||
   else{if(lz.length){row([[0,280,"Förderplanziel"],[290,60,"Einträge"],[360,W-360,"Stand"]],{bold:1,color:"muted"});
       lz.forEach(q=>{const a=zs.filter(o=>o.z===q.id);row([[0,280,q.t],[290,60,String(a.length)],[360,W-360,lezStand(a)||"–"]])});
       const tb=lz.map(q=>lezSatz(q,zs.filter(o=>o.z===q.id))).filter(Boolean);if(tb.length){d.y+=4;d.wrap("Textbausteine fürs Zeugnis",L,W,{size:10,bold:1});tb.forEach(t=>d.wrap(t,L,W,{size:9.5}))}}
-    else{row([[0,200,"Kriterium"],[210,70,"Einträge"],[290,90,"Schnitt"],[390,80,"Gewicht"]],{bold:1,color:"muted"});
-    ks.forEach(K=>{const a=zs.filter(o=>o.k===K.k);row([[0,200,K.t],[210,70,String(a.length)],[290,90,noteTxt(mean(a))],[390,80,kgw(K.k)+"x"]])})}
+    else{row([[0,190,"Kriterium"],[195,55,"Einträge"],[255,60,"Schnitt"],[320,75,"Tendenz"],[400,60,"Gewicht"]],{bold:1,color:"muted"});
+    ks.forEach(K=>{const a=zs.filter(o=>o.k===K.k);row([[0,190,K.t],[195,55,String(a.length)],[255,60,noteTxt(mean(a))],[320,75,a.length>=4?TTXT[tend(a)]:"–"],[400,60,kgw(K.k)+"x"]])});
+    const rk=rueck(zs);if(rk){d.y+=6;d.wrap("Rückmeldung",L,W,{size:10.5,bold:1});
+      if(rk.st.length)d.wrap("Stärken: "+rk.st.join(" "),L,W,{size:9.5});if(rk.en.length)d.wrap("Entwicklungsfelder: "+rk.en.join(" "),L,W,{size:9.5});if(rk.eben)d.wrap("Die Kriterien liegen nah beieinander.",L,W,{size:9.5});
+      d.wrap(`Tendenz im Zeitraum: ${rk.t>0?"besser geworden":rk.t<0?"schwächer geworden":"gleich geblieben"} (neuere gegen ältere Hälfte der Einträge).`,L,W,{size:9.5})}}
     d.y+=4;d.wrap(zb?"Zeugnis: Bericht statt Note (zieldifferent).":genug(zs)?`Rechnerischer Notenvorschlag: ${pTxt(vorschlag(zs))}${lz.length?" (auf Grundlage der Förderplanziele)":""}`:`Noch kein Notenvorschlag (ab 3 Einträgen in 2 ${lz.length?"Zielen":"Kriterien"}).`,L,W,{size:10.5,bold:1});
     d.y+=6;d.wrap("Einzelne Einträge",L,W,{size:10,bold:1});
     os.forEach(o=>row([[0,62,dDEy(o.d)],[66,120,zLab(o,s)],[190,100,o.s?`${STUF[o.s].l} (${STUF[o.s].t})`:`Note ${o.n}`],[294,W-294,(o.pl?"gesondert: ":"")+(o.t||"")]]))}
@@ -1468,9 +1488,10 @@ async function susPdf(sid,gid){const s=susById(sid),g=groupById(gid);if(!s||!g||
 let NLO={ein:true,leer:0};
 function grpPdfCard(g){return `<div class="card noprint"><b>PDF der Lerngruppe</b><p class="small muted" style="margin:4px 0 8px">Notenliste im gewählten Zeitraum, z. B. für die Zeugniskonferenz oder zum Ausdrucken. Enthält Noten, also nicht am Beamer öffnen.</p>
   ${hasNames()?`<label class="swr"><span class="grow">Namen ins PDF<span class="sub">Sonst stehen nur die Kürzel drin.</span></span><input type="checkbox" class="sw" ${PDFNM?"checked":""} onchange="PDFNM=this.checked"></label>`:""}
-  <label class="swr"><span class="grow">Einzelnoten zeigen<span class="sub">Eine Spalte je ${esc(kaL(g)[0])}, gesonderter Leistung und Studientag.</span></span><input type="checkbox" class="sw" ${NLO.ein?"checked":""} onchange="NLO.ein=this.checked"></label>
+  <label class="swr"><span class="grow">Einzelnoten zeigen<span class="sub">Eine Spalte je ${esc(kaL(g)[0])}, gesonderter Leistung und Studientag.</span></span><input type="checkbox" class="sw" ${NLO.ein?"checked":""} onchange="NLO.ein=this.checked;render()"></label>
+  <label class="swr"><span class="grow">Spalten je Kriterium<span class="sub">Schnitt je Kriterium mit Tendenz-Pfeil.</span></span><input type="checkbox" class="sw" ${NLO.kr!==false?"checked":""} onchange="NLO.kr=this.checked;render()"></label>
   <div class="row" style="margin:8px 0;flex-wrap:wrap"><span class="grow small" style="min-width:9em">Leere Spalten zum Eintragen</span><div class="pick" style="grid-template-columns:repeat(4,minmax(40px,1fr))" role="group" aria-label="Leere Spalten">${[0,2,4,6].map(n=>`<button class="${NLO.leer===n?"on":""}" aria-pressed="${NLO.leer===n}" onclick="NLO.leer=${n};render()">${n}</button>`).join("")}</div></div>
-  ${(()=>{const f=ovFrom(),nE=(NLO.ein?kaOf(g.id,f).length+plOf(g.id,f).length+stdtOf(g.id,f).length:0)+(NLO.leer||0),sx=523/((g.fach==="Sport"?376:258)+(kaOf(g.id,f).length?0:-80)+31*nE);
+  ${(()=>{const f=ovFrom(),nE=(NLO.ein?kaOf(g.id,f).length+plOf(g.id,f).length+stdtOf(g.id,f).length:0)+(NLO.leer||0),sx=523/((g.fach==="Sport"?376:258)+(kaOf(g.id,f).length?0:-80)+31*nE+32*(NLO.kr===false?0:krSpalten(g,[...obsOf(g.id),...plObs(g.id,null,f)].filter(o=>o.d>=f&&!o.fb)).length));
     return sx<.65||g.members.length>45?`<p class="small" style="margin:0 0 8px;color:var(--down)">Die Liste passt auf eine Seite, aber die Schrift wird sehr klein. Wähle einen kürzeren Zeitraum, weniger leere Spalten oder schalte die Einzelnoten aus.</p>`:""})()}
   <button class="btn pri block" onclick="grpPdf(${ja(g.id)})">PDF der Lerngruppe erstellen</button></div>`}
 function nlV(){const g=groupById(view.nl);if(!g){view={tab:view.tab,group:view.nl};return groupV()}
@@ -1481,14 +1502,16 @@ const kurzT=(d,t,w,size,b)=>{let x=String(t||"");if(d.tw(x,size,b)<=w)return x;w
 async function grpPdf(gid){const g=groupById(gid);if(!g)return;const from=ovFrom(),SP=g.fach==="Sport",ms=msOf(g),per={hj:"dieses Halbjahr",sj:"dieses Schuljahr",all:"alle Einträge",ab:"frei gewählt"}[OVP]||"";
   // 0.6.7 (Nick 29.11.2026): Hochformat. Passen nicht alle Einzelnoten neben die Übersicht, folgen sie in weiteren Tabellen darunter (je mit Kürzel-Spalte).
   const d=new Pdf(595,842,36),L=d.M,W=d.W-2*d.M,kas=kaOf(g.id,from),hasKa=kas.length>0,NM=PDFNM&&hasNames(),KW=NM?130:58,CW=31;
-  const fix=[["Profil",26],["Eintr.",30],[SP?"Sonst.":"SoMi",36],...(hasKa?[["Schriftl.",40],["Gesamt",40]]:[]),["Stör.",28],...(SP?[["n. da",30],["o. S.",30],["unf.",28],["o. Pl.",30]]:[])];
+  const allO=[...obsOf(g.id),...plObs(g.id,null,from)].filter(o=>o.d>=from&&!o.fb),KC=NLO.kr===false?[]:krSpalten(g,allO),KRK=Object.fromEntries(KC.map(K=>[KKZ[K.k]||K.t,K.k]));
+  const fix=[["Profil",26],["Eintr.",30],...KC.map(K=>[KKZ[K.k]||K.t,32]),[SP?"Sonst.":"SoMi",36],...(hasKa?[["Schriftl.",40],["Gesamt",40]]:[]),["Stör.",28],...(SP?[["n. da",30],["o. S.",30],["unf.",28],["o. Pl.",30]]:[])];
   const einz=NLO.ein?[...kas,...plOf(g.id,from),...stdtOf(g.id,from).map(a=>({...a,sd:1,d:a.aus}))]:[],leer=NLO.leer||0;
   const fixW=KW+fix.reduce((t,c)=>t+c[1],0);
   // 0.6.8 (Nick 29.11.2026): immer genau eine A4-Seite. Alle Spalten in einer Tabelle, Breite und Schrift werden bei Bedarf verkleinert.
   const cols0=[["Kürzel",KW],...fix,...einz.map(a=>[a,CW]),...Array.from({length:leer},()=>["",CW])],TW0=cols0.reduce((t,c)=>t+c[1],0),sx=Math.min(1,W/TW0);
   const cols=cols0.map(([c,w])=>[c,w*sx]),TW=TW0*sx;
   const val=(s,c)=>{if(typeof c!=="string"){const r=c.r[s.id];if(c.sd)return r?.st==="ok"?"x":"-";const n=kaNote(c,s.id);return n?nTxt(n):r?.st?(r.st==="fehlt"?"fehlt":"nach"):""}
-    if(!c)return "";const os=[...obsOf(g.id,s.id),...plObs(g.id,s.id)].filter(o=>o.d>=from&&!o.fb),z=zaehl(s,g,os),zb=zdBer(s,g),sm=!zb&&genug(z)?noteMean(z):null,k=hasKa?kaMean(g.id,s.id,from):null,t=gesamt(sm,k,g.fach),at=()=>db.att.filter(a=>a.gid===g.id&&a.sid===s.id&&a.d>=from);
+    if(!c)return "";const os=[...obsOf(g.id,s.id),...plObs(g.id,s.id)].filter(o=>o.d>=from&&!o.fb),z=zaehl(s,g,os);
+    if(KRK[c]){const a=z.filter(o=>o.k===KRK[c]);return a.length?{v:noteTxt(mean(a)),t:tend(a)}:"–"}const zb=zdBer(s,g),sm=!zb&&genug(z)?noteMean(z):null,k=hasKa?kaMean(g.id,s.id,from):null,t=gesamt(sm,k,g.fach),at=()=>db.att.filter(a=>a.gid===g.id&&a.sid===s.id&&a.d>=from);
     return {"Kürzel":s.code+(NM&&NAMES[s.id]?` · ${NAMES[s.id]}`:""),"Profil":(s.profil||"r")==="zd"?"LE":s.profil==="na"?"NA":"","Eintr.":String(z.length),"SoMi":zb?"Bericht":sm==null?"–":noteTxt(sm),"Sonst.":zb?"Bericht":sm==null?"–":noteTxt(sm),"Schriftl.":k==null?"–":noteTxt(k),"Gesamt":t==null?"–":noteTxt(t),"Stör.":String(stOf(g.id,s.id,from).length||"–"),
       "n. da":String(at().filter(a=>a.st==="abw").length||"–"),"o. S.":String(at().filter(a=>a.st==="ohne").length||"–"),"unf.":String(at().filter(a=>a.st==="unf").length||"–"),"o. Pl.":String(at().filter(a=>a.np).length||"–")}[c]??""};
   d.text(L,d.y+16,`Notenliste ${gName(g)}`,{size:16,bold:1});d.y+=24;
@@ -1497,9 +1520,12 @@ async function grpPdf(gid){const g=groupById(gid);if(!g)return;const from=ovFrom
   {const y=d.y;let x=L;cols.forEach(([c,w])=>{if(typeof c==="string")d.text(x+1.5,y+HH-6,kurzT(d,c,w-2,Math.min(7.5,hs+1),1),{size:Math.min(7.5,hs+1),bold:1,color:"muted"});else{const tl=d.lines(c.t,w-2,hs,1),lh=hs*1.15;d.text(x+1.5,y+lh,kurzT(d,tl[0]||"",w-2,hs,1),{size:hs,bold:1,color:"muted"});if(tl[1])d.text(x+1.5,y+2*lh,kurzT(d,tl.slice(1).join(" "),w-2,hs,1),{size:hs,bold:1,color:"muted"});d.text(x+1.5,y+3*lh+1,dDEy(c.d).slice(0,6),{size:hs,color:"muted"});d.text(x+1.5,y+4*lh+1,c.sd?"Std.":c.k?"ges.":"",{size:hs,color:"muted"})}x+=w});d.y=y+HH;d.line(L,d.y-2,L+TW,d.y-2,{w:1.2})}
   const y0=d.y;
   ms.forEach((s,i)=>{const y=d.y;if(i%2)d.rect(L,y-2,TW,rh,{fill:[244,247,245]});let x=L;
-    cols.forEach(([c,w])=>{const v=val(s,c);if(v)d.text(x+1.5,y+rh*.62,kurzT(d,c==="Kürzel"?v:pTxt(v),w-2.5,fs,c==="Gesamt"),{size:fs,bold:c==="Gesamt"});x+=w});d.y=y+rh;d.line(L,d.y-2,L+TW,d.y-2,{w:.4})});
+    cols.forEach(([c,w])=>{const v=val(s,c);if(v&&typeof v==="object"){const tx=pTxt(v.v),by=y+rh*.62;d.text(x+1.5,by,tx,{size:fs});if(v.t){const a=fs*.55,ax=x+1.5+d.tw(tx,fs)+1.5,col=v.t>0?"acc":[176,60,40];
+        if(v.t>0){d.line(ax,by,ax+a,by-a,{color:col,w:.8});d.line(ax+a,by-a,ax+a*.45,by-a,{color:col,w:.8});d.line(ax+a,by-a,ax+a,by-a*.45,{color:col,w:.8})}
+        else{d.line(ax,by-a,ax+a,by,{color:col,w:.8});d.line(ax+a,by,ax+a*.45,by,{color:col,w:.8});d.line(ax+a,by,ax+a,by-a*.55,{color:col,w:.8})}}}
+      else if(v)d.text(x+1.5,y+rh*.62,kurzT(d,c==="Kürzel"?v:pTxt(v),w-2.5,fs,c==="Gesamt"),{size:fs,bold:c==="Gesamt"});x+=w});d.y=y+rh;d.line(L,d.y-2,L+TW,d.y-2,{w:.4})});
   {let x=L;cols.forEach(([,w],i)=>{if(i)d.line(x,y0-HH,x,d.y-2,{w:.4});x+=w})}
-  d.y+=10;d.wrap(`Notenvorschläge sind rechnerisch (ab 3 Einträgen in 2 Kriterien).${hasKa?` Gesamt: ${wTxt(g)}.`:""}${einz.length?" Einzelnoten: „ges.“ = gesonderte Leistung (zählt zur Sonstigen Mitarbeit).":""}${einz.some(c=>c.sd)?" „Std.“ = Studientag, x = Aufgaben abgegeben (zählt nicht zur Note).":""}${SP?" n. da = nicht anwesend, o. S. = ohne Sportsachen, unf. = sportunfähig, o. Pl. = ohne Schulplaner.":""} Störungen und Stundenstatus zählen nicht zur Note. Die Note legt die Lehrkraft fest; laut Lehrplan zählt die Gesamtentwicklung.`,L,W,{size:8.5,color:"muted"});
+  d.y+=10;d.wrap(`Notenvorschläge sind rechnerisch (ab 3 Einträgen in 2 Kriterien).${KC.length?` Kriterien: Schnitt je Kriterium (${KC.map(K=>(KKZ[K.k]||K.t)+" = "+K.t).join(", ")}); Pfeil nach oben = besser, nach unten = schwächer geworden (ab 4 Einträgen).`:""}${hasKa?` Gesamt: ${wTxt(g)}.`:""}${einz.length?" Einzelnoten: „ges.“ = gesonderte Leistung (zählt zur Sonstigen Mitarbeit).":""}${einz.some(c=>c.sd)?" „Std.“ = Studientag, x = Aufgaben abgegeben (zählt nicht zur Note).":""}${SP?" n. da = nicht anwesend, o. S. = ohne Sportsachen, unf. = sportunfähig, o. Pl. = ohne Schulplaner.":""} Störungen und Stundenstatus zählen nicht zur Note. Die Note legt die Lehrkraft fest; laut Lehrplan zählt die Gesamtentwicklung.`,L,W,{size:8.5,color:"muted"});
   const name=`somi-${gName(g).replace(/[^\w-]+/g,"_")}-${today()}.pdf`;
   if(await giveFile(name,d.bytes(`SoMi · ${gName(g)} · vertraulich`),"application/pdf"))toast("PDF erstellt")}
 function pdfCard(s,g){const hasN=!!NAMES[s.id];
