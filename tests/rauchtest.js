@@ -487,11 +487,11 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
    await p.fill("#altt",T);await p.click("button:has-text('Weiter')");
    ok(await p.evaluate(()=>ALT.rows.length===3&&ALT.mode==="ord"&&ALT.asg.every(Boolean)),"Alte Noten: 3 Zeilen, Zuordnung nach Reihenfolge, Notenspiegel unten ignoriert");
    ok(await p.evaluate(()=>{const c=ALT.cols,t=Object.fromEntries(c.map(x=>[x.h,x.typ]));return t["15.09."]==="imp"&&t["17.09."]==="imp"&&t["Studientag"]==="skip"&&t["Heft"]==="port"&&t["KA"]==="ka"&&t["Notenspiegel"]==="skip"&&c.find(x=>x.h==="KA").tj!=null&&c.find(x=>x.h==="15.09.").d.endsWith("-09-15")}),"Alte Noten: Arten, Datum und Tendenzspalte erkannt");
-   ok(await p.evaluate(()=>ALT.cm.f==="abw"&&ALT.cm.x===""),"Alte Noten: f = gefehlt, x wird ignoriert");
+   ok(await p.evaluate(()=>ALT.cm.f==="abw"&&ALT.cm.x===""&&ALT.cm["?"]==="abw"),"Alte Noten: f und ? = gefehlt, x wird ignoriert");
    ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Alte Noten: kein seitliches Überlaufen auf dem iPhone");
    await p.click("button:has-text('Übernehmen') >> nth=-1");await dlgBtn("Übernehmen");
    ok(await p.evaluate(n0=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),ms=msOf(g),o=db.obs.filter(o=>o.k==="imp"&&o.gid===g.id),ka=db.ka.find(a=>a.nn&&a.gid===g.id);
-     return db.obs.length===n0.o+4&&o.length===4&&o.every(okObs)&&ka&&okKa(ka)&&kaNote(ka,ms[0].id)==="3+"&&kaNote(ka,ms[1].id)==="4-"&&ka.r[ms[2].id].st==="fehlt"&&db.ka.some(a=>a.k==="port"&&a.r[ms[0].id]?.n==="1"&&!a.r[ms[1].id])},n0),"Alte Noten: Noten, KA mit Tendenz, fehlt und Heft übernommen");
+     return db.obs.length===n0.o+4&&o.length===4&&o.every(okObs)&&ka&&okKa(ka)&&kaNote(ka,ms[0].id)==="3+"&&kaNote(ka,ms[1].id)==="4-"&&ka.r[ms[2].id].st==="fehlt"&&db.ka.some(a=>a.k==="port"&&a.r[ms[0].id]?.n==="1"&&a.r[ms[1].id]?.st==="fehlt")},n0),"Alte Noten: Noten, KA mit Tendenz, fehlt und Heft übernommen");
    await p.click(".toast.undo button");ok(await p.evaluate(n0=>db.obs.length===n0.o&&db.ka.length===n0.k,n0),"Alte Noten: Rückgängig entfernt alles");
    // Zuordnung über die Namensliste (fiktive Namen nur im Arbeitsspeicher)
    await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),ms=msOf(g);window.__N={...NAMES};NAMES[ms[5].id]="Zora Fiktiv";NAMES[ms[2].id]="Zoe Beispiel";ALT=null;go({tab:"gruppen",group:g.id,alt:g.id})});

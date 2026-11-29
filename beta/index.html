@@ -1490,7 +1490,7 @@ function pdfCard(s,g){const hasN=!!NAMES[s.id];
    Ergebnis: Einträge der Sonstigen Mitarbeit (Note, Kriterium „Übernommene Note“ oder ein gewähltes), Klassenarbeiten/Prüfungen nur mit Note (a.nn),
    gesonderte Leistungen mit Note, im Sport Stundenstatus aus Kürzeln wie f oder v. */
 let ALT=null;
-const ALTCODE={"":"nicht übernehmen",abw:"gefehlt",ohne:"ohne Sportsachen",unf:"sportunfähig"};
+const ALTCODE={"":"nicht übernehmen",abw:"gefehlt",n6:"Note 6 (fehlt ohne Grund)",ohne:"ohne Sportsachen",unf:"sportunfähig"};
 const altNorm=s=>String(s??"").toLowerCase().normalize("NFC").replace(/[.,;]+$/,"").replace(/\s+/g," ").trim();
 function altSplit(txt){const ls=String(txt||"").replace(/\r\n?/g,"\n").split("\n"),sep=ls.some(l=>l.includes("\t"))?"\t":ls.some(l=>l.includes(";"))?";":",";
   return ls.map(l=>l.split(sep).map(c=>c.trim().replace(/^"(.*)"$/,"$1").trim()))}
@@ -1521,7 +1521,7 @@ function altRead(txt){const g=groupById(view.alt);if(!g)return;const L=altSplit(
     if(!head[j]&&cols.length&&vals.every(v=>altTend(v)!=null)){cols[cols.length-1].tj=j;continue}
     const d=altDate(head[j],g);if(d)lastDate=d;cols.push({j,h:head[j]||`Spalte ${j+1}`,d,typ:has&&head[j]?altGuess(head[j],g,vals):"skip"})}
   cols.forEach(c=>{if(!c.d)c.d=c.typ!=="skip"?(lastDate||today()):"";c.dq=!altDate(c.h,g)});
-  const codes=altCodes(cols,rows),cm={};for(const k of Object.keys(altCodes(cols.map(c=>({...c,typ:"x"})),rows)))cm[k]=k==="f"||k==="fehlt"||k==="na"||k==="n.a."?"abw":k==="v"||k==="verletzt"||k==="krank"?(g.fach==="Sport"?"unf":"abw"):"";
+  const codes=altCodes(cols,rows),cm={};for(const k of Object.keys(altCodes(cols.map(c=>({...c,typ:"x"})),rows)))cm[k]=k==="?"?"abw":k==="f"||k==="fehlt"||k==="na"||k==="n.a."?"abw":k==="v"||k==="verletzt"||k==="krank"?(g.fach==="Sport"?"unf":"abw"):"";
   ALT={gid:g.id,txt,rows,cols,cm,asg:altMatch(rows,ms,null),mode:null};ALT.mode=ALT.asg.mode;ALT.asg=ALT.asg.a;render()}
 // Kürzel in den Zellen der übernommenen Spalten (z. B. f, v), ohne Noten
 const altCodes=(cols,rows)=>{const o={};for(const c of cols){if(c.typ==="skip")continue;for(const r of rows){const v=altNorm(r[c.j]);if(v&&!altNote(v))o[v]=(o[v]||0)+1}}return o};
@@ -1545,7 +1545,7 @@ async function altFile(inp){const f=inp.files?.[0];inp.value="";if(!f)return;if(
 function altPlan(){const g=groupById(ALT.gid),out={obs:[],ka:[],att:[],dup:0,leer:0};if(!g)return out;const SP=g.fach==="Sport";
   for(const c of ALT.cols){if(c.typ==="skip"||!okDate(c.d))continue;const kz=["ka","praes","port"].includes(c.typ)||c.typ.startsWith("pue:");
     const r={};
-    ALT.rows.forEach((row,i)=>{const sid=ALT.asg[i];if(!sid)return;const v=row[c.j]||"",t=c.tj!=null?altTend(row[c.tj]||"")||"":"",n=altNote(v,t),code=altNorm(v),cm=code&&!n?ALT.cm[code]||"":"";
+    ALT.rows.forEach((row,i)=>{const sid=ALT.asg[i];if(!sid)return;const v=row[c.j]||"",t=c.tj!=null?altTend(row[c.tj]||"")||"":"",code=altNorm(v);let n=altNote(v,t);const cm=code&&!n?ALT.cm[code]||"":"";if(cm==="n6")n="6";
       if(kz){if(n)r[sid]={n};else if(cm==="abw")r[sid]={st:"fehlt"};return}
       if(n&&c.typ!=="att"){if(db.obs.some(o=>o.gid===g.id&&o.sid===sid&&o.k===c.typ&&o.d===c.d&&o.n===n))out.dup++;else out.obs.push({sid,k:c.typ,n,d:c.d,t:c.dq?String(c.h).slice(0,60):""})}
       if(SP&&cm&&ST[cm]){if(db.att.some(a=>a.gid===g.id&&a.sid===sid&&a.d===c.d))out.dup++;else out.att.push({sid,d:c.d,st:cm})}});
@@ -1580,8 +1580,8 @@ function altV(){const g=groupById(view.alt);if(!g||g.arch){view={tab:view.tab,gr
     ${ALT.cols.map((c,i)=>{const nG=ALT.rows.filter((r,x)=>ALT.asg[x]&&altNote(r[c.j])).length;return `<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="between"><b>${esc(c.h)}</b><span class="small muted">${nG} ${nG===1?"Note":"Noten"}${c.tj!=null?" · mit Tendenz":""}</span></div>
       <div style="margin-top:4px"><select style="font-size:16px;width:100%;margin-bottom:6px" aria-label="Art für ${esc(c.h)}" onchange="ALT.cols[${i}].typ=this.value;if(this.value!=='skip'&&!ALT.cols[${i}].d)ALT.cols[${i}].d=today();render()">${arten.map(([k,t])=>opt(k,c.typ,t)).join("")}</select>
       <div class="row" style="gap:8px"><span class="small muted">Datum</span><input type="date" style="width:auto;flex:1" aria-label="Datum für ${esc(c.h)}" value="${esc(c.d)}" onchange="if(okDate(this.value)){ALT.cols[${i}].d=this.value;render()}"${c.typ==="skip"?" disabled":""}></div></div>${c.dq&&c.typ!=="skip"?`<p class="small muted" style="margin:4px 0 0">Kein Datum in der Überschrift: bitte prüfen.</p>`:""}</div>`}).join("")}</div>
-  ${Object.keys(codes).length?`<div class="card"><b>4. Kürzel in den Zellen</b><p class="small muted" style="margin:4px 0 8px">${g.fach==="Sport"?"Im Sport wird daraus der Stundenstatus. „Gefehlt“ heißt bei Prüfungen „fehlt“.":"„Gefehlt“ heißt bei Klassenarbeiten und Leistungen „fehlt“. Sonst übernimmt SoMi dafür nichts."}</p>
-    ${Object.entries(codes).map(([k,nn])=>`<div class="row" style="margin:6px 0"><span class="grow"><b>${esc(k)}</b> <span class="small muted">(${nn}×)</span></span><select style="width:auto;font-size:16px" aria-label="Bedeutung von ${esc(k)}" onchange="ALT.cm[${ja(k)}]=this.value;render()">${Object.entries(ALTCODE).filter(([v])=>g.fach==="Sport"||v===""||v==="abw").map(([v,t])=>opt(v,ALT.cm[k]||"",t)).join("")}</select></div>`).join("")}</div>`:""}
+  ${Object.keys(codes).length?`<div class="card"><b>4. Kürzel in den Zellen</b><p class="small muted" style="margin:4px 0 8px">${g.fach==="Sport"?"Im Sport wird daraus der Stundenstatus. „Gefehlt“ heißt bei Prüfungen „fehlt“.":"„Gefehlt“ heißt bei Klassenarbeiten und Leistungen „fehlt“. „Note 6“ trägt eine 6 ein, z. B. für ein fehlendes Heft."}</p>
+    ${Object.entries(codes).map(([k,nn])=>`<div class="row" style="margin:6px 0"><span class="grow"><b>${esc(k)}</b> <span class="small muted">(${nn}×)</span></span><select style="width:auto;font-size:16px" aria-label="Bedeutung von ${esc(k)}" onchange="ALT.cm[${ja(k)}]=this.value;render()">${Object.entries(ALTCODE).filter(([v])=>g.fach==="Sport"||v===""||v==="abw"||v==="n6").map(([v,t])=>opt(v,ALT.cm[k]||"",t)).join("")}</select></div>`).join("")}</div>`:""}
   <div class="card"><b>Übernehmen</b><p class="small" style="margin:6px 0">${P.obs.length} Noten in der Sonstigen Mitarbeit · ${P.ka.length} ${kaL(g)[1]} oder Leistungen${g.fach==="Sport"?` · ${P.att.length} Stundenstatus`:""}${P.dup?` · ${P.dup} schon vorhanden, wird übersprungen`:""}</p>
     <p class="small muted" style="margin:0 0 10px">„Übernommene Note“ ist ein eigenes Kriterium. Sein Gewicht stellst du unter Einstellungen → Noten berechnen ein (Start 1×).</p>
     <div class="duo"><button class="btn" onclick="ALT={gid:${ja(g.id)},txt:ALT.txt};render()">Neu einfügen</button><button class="btn pri" onclick="altApply()">Übernehmen</button></div></div>`}
