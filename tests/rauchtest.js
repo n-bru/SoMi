@@ -435,6 +435,24 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
   await p.evaluate(()=>{const a=db.ka.find(a=>a.demo&&!a.k),g=groupById(a.gid),i=kaMs(a,g).findIndex(s=>a.r[s.id]?.p!=null);SHOW=false;KE={kid:a.id,i,rg:0};go({tab:"gruppen",group:a.gid,ka:a.gid,kad:a.id,kae:true})});
   ok(await p.locator("#kp.msk").count()===1,"Punkte sind bei Sichtschutz verdeckt");await p.click(".kpad button:text-is('7')");ok(await p.evaluate(()=>document.querySelector("#kp").value==="7"&&!document.querySelector("#kp").classList.contains("msk")),"Tippen ersetzt verdeckte Punkte");
   await p.evaluate(()=>back());
+  // 0.6.1: Stunden-Übersicht und Auswertung von Überprüfungen
+  await nav("Lerngruppen");await p.locator(".card.tap",{hasText:"DEMO Mathe"}).click();await p.click(".gbtn button:text-is('Stunden')");
+  ok(await p.locator("h1",{hasText:"Stunden"}).count()===1&&await p.locator(".card.std").count()>0,"Lerngruppe → Stunden: Liste der Tage");
+  await p.evaluate(()=>{OVP="all";render()});await p.locator(".card.std").first().click();
+  ok(await p.locator(".tbl tbody tr").count()>0&&await p.locator("text=Nur zum Ansehen").count()===1,"Stunde: Tabelle Kürzel × Kriterien, nur ansehen");
+  ok(await p.evaluate(()=>!SHOW&&[...document.querySelectorAll(".tbl tbody td.num")].every(td=>!/[+o−]/.test(td.innerText.replace(/●/g,"")))),"Stunde: Stufen hinter dem Sichtschutz");
+  {const g=await p.evaluate(()=>{const g=db.groups.find(x=>x.demo&&x.fach==="Sport");const s=g.members[0],d=today();db.att=db.att.filter(a=>!(a.gid===g.id&&a.d===d));db.att.push(touch({id:uid(),gid:g.id,sid:s,d,st:"ohne",np:true,demo:true}));save();go({tab:"gruppen",group:g.id,std:g.id,stdd:d});return g.id});
+   ok(await p.locator(".card:has-text('Stundenstatus')",{hasText:"1 o. Sachen"}).count()===1&&await p.locator("text=ohne Schulplaner").count()>0,"Sport-Stunde: Status und ohne Schulplaner")}
+  await p.evaluate(()=>{const g=db.groups.find(x=>x.demo&&x.fach==="Mathe");ER=erNeu(g.id,"k");ER.ks=["qual"];ER.i=999;go({tab:"heute",group:g.id,erf:g.id})});
+  await p.click(".seqdone button:has-text('Zusammenfassung')");ok(await p.evaluate(()=>view.stdd===today())&&await p.locator("h1").count()===1,"Runde fertig → Zusammenfassung der heutigen Stunde");
+  await p.evaluate(()=>{const a=db.ka.find(a=>a.demo&&!a.k);KE={kid:a.id,i:0,rg:0};SHOW=true;go({tab:"gruppen",group:a.gid,ka:a.gid,kad:a.id})});
+  ok(await p.locator(".card:has-text('Auswertung')",{hasText:"Note 5 oder 6"}).count()===1&&await p.locator("text=Beste Note").count()===1,"Klassenarbeit: Auswertung mit Spanne und Anteil 5/6");
+  {const [dl]=await Promise.all([p.waitForEvent("download"),p.click(".card:has-text('Notenspiegel, Auswertung') button:has-text('PDF erstellen')")]);const f=await dl.path(),buf=fs.readFileSync(f).toString("latin1");
+   ok(buf.startsWith("%PDF-1.4")&&buf.includes("Notenspiegel")&&!/Max|Muster/.test(buf),"PDF der Klassenarbeit")}
+  await p.evaluate(()=>{const g=db.groups.find(x=>x.demo&&x.fach==="Sport"),ms=g.members,a=touch({id:uid(),gid:g.id,t:"Test fiktiv",d:today(),k:"pue",b:"mot",art:"Sonstiges",r:{},rg:{},demo:true});ms.slice(0,4).forEach((id,i)=>{a.r[id]={n:["2","3","5","6"][i]};a.rg[id]=i<2?1:2});db.ka.push(a);save();KE={kid:a.id,i:0,rg:0};go({tab:"gruppen",group:g.id,ka:g.id,plm:true,kad:a.id})});
+  ok(await p.locator(".card:has-text('Auswertung') tbody tr").count()===2&&await p.locator(".card:has-text('Auswertung') td",{hasText:"2,5"}).count()===1,"Punktuelle Überprüfung: Schnitt je Gruppe");
+  ok(await p.locator("text=Mehr als ein Drittel").count()===0,"Drittel-Hinweis nur bei Klassenarbeiten Mathe");
+  await p.evaluate(()=>{db.ka=db.ka.filter(a=>a.t!=="Test fiktiv");SHOW=false;save();go({tab:"heute"})});
   // 0.6.0: neues Aussehen
   ok(await p.evaluate(()=>{const c=document.createElement("div");c.className="card";document.body.appendChild(c);const b=document.createElement("button");b.className="btn";c.appendChild(b);const r=getComputedStyle(c).borderTopColor==="rgba(0, 0, 0, 0)"&&getComputedStyle(b).borderTopColor==="rgba(0, 0, 0, 0)";c.remove();return r}),"Karten und Knöpfe ohne Rahmen");
   {await p.setViewportSize({width:390,height:700});const q=p.evaluate(()=>ask("Test?"));await p.waitForSelector(".cele.sheet");

@@ -2,6 +2,10 @@
 
 Hinweis: Die Abschnitte unten beschreiben den Stand ab 0.4.10. Neuere Änderungen stehen im folgenden Abschnitt und in `AENDERUNGEN.md`. Weicht der Code ab, gilt der Code.
 
+## Neu in 0.6.1 (29.11.2026)
+- **Stunden:** Lerngruppe → Auswerten → „Stunden“: alle Tage mit Einträgen im gewählten Zeitraum, neueste zuerst, mit Kurzinfo. Eine Stunde (Lerngruppe + Datum) zeigt eine Tabelle Kürzel × Kriterien (Stufen, Förderplanziele in Spalte „Ziele“), Störungen (Anzahl, Notizen nur bei „Noten zeigen“), Stichworte, „ohne Eintrag“ und Leistungen an diesem Tag; Sport zusätzlich Stundenstatus und ohne Schulplaner. Nur ansehen (Nicks Wahl), Zeile antippen öffnet die Kürzel-Seite. „nicht anwesend“ in der Mathe-Runde wird nicht gespeichert. Erreichbar auch über „Zusammenfassung“ am Ende von Runde und Stundenstatus.
+- **Auswertung einer Überprüfung:** beste und schwächste Note, Punktspanne, Schnitt in %, Anteil Note 5/6; Klassenarbeit Mathe: Hinweis, wenn mehr als ein Drittel unter ausreichend liegt (ohne Paragrafen, die APO-S I enthält dazu keine Regel); punktuelle Überprüfungen: Schnitt und Spanne je Gruppe. Karte „PDF“ erzeugt ein A4-PDF der Überprüfung.
+
 ## Neu in 0.5.9 bis 0.5.11 (Durchsicht 13.11.2026)
 - **Speicher:** Daten in IndexedDB (Schlüssel `somi-v1` bzw. `somi-beta` im Objektspeicher `h`), nicht mehr im localStorage. Alte Daten werden beim ersten Start umgezogen. Einstellungen → Sperre und Daten zeigen die Datenmenge.
 - **Zurücklegen statt Löschen:** Einträge, die die Prüfung nicht bestehen, landen in `db.quar` und kommen zurück, sobald sie wieder gültig sind.

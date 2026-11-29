@@ -1,4 +1,4 @@
-# Übergabe SoMi (Stand 16.11.2026)
+# Übergabe SoMi (Stand 29.11.2026)
 
 ## Wo was liegt
 
@@ -16,6 +16,7 @@
 
 ## Stand
 
+- Beta 0.6.1 (29.11.2026): Stunden-Übersicht und Auswertung/PDF für Überprüfungen. Hauptversion bleibt 0.6.0 bis zu Nicks Kommando. Als Nächstes (Nicks Wunsch 26.11./29.11.): Sport praktische statt schriftliche Prüfungen, Kriterien und Gewichtung je Prüfung selbst festlegen (0.6.2).
 - Hauptversion 0.6.0 (Freigabe durch Nick am 16.11.2026) = Beta 0.6.0: neues Aussehen nach den Designvorschlägen (https://claude.ai/artifact/84j1AKTpniuFAtDBxEB8VH, Nicks Auswahl A, B, C nur für Umschalter oben und in den Einstellungen, D). Sonst wie 0.5.13.
 - Vorher: Hauptversion 0.5.13 (Freigabe durch Nick am 16.11.2026) = Beta 0.5.13. Enthält alle SoMi-Punkte aus dem zweiten Prüfbericht (https://claude.ai/artifact/NKkgN5dbQKkFBthLEazS7t): Runde wird nach Neustart fortgesetzt, ein Zeitraum für Übersicht, Kürzel-Seite und PDF mit freiem Stichtag „Ab …“, Sperre leert die Ansicht, Namensliste wird bei Lesefehler nicht überschrieben.
 - Entscheidungen (03.11.2026): nur für Nick; eigene Adresse n-bru.github.io/SoMi; App-Sperre standardmäßig an; Klassenarbeiten gehören dazu; Hausaufgaben als abschaltbares Kriterium; Notenskala 1 bis 6 mit + und −; Aufbewahrung 5 Jahre, Löschen nur nach Rückfrage; LE kann Noten bekommen.
