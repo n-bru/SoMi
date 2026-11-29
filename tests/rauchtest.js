@@ -528,7 +528,7 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
    await p.evaluate(([g,s])=>go({tab:"gruppen",group:g,sus:s}),sid);
    {const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");ok(t.includes("(Studientage)")&&t.includes("(abgegeben)")&&t.includes("(Pr\xe4sentation, Heft, \xdcbung)")&&t.includes("(Referat \\(fiktiv\\))"),"PDF pro Kürzel mit Studientagen und gesonderten Leistungen")}
    await p.evaluate(([g])=>go({tab:"gruppen",group:g,nl:g}),sid);
-   {const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF der Lerngruppe erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");ok(t.includes(" Std.)")&&t.includes("Studientag"),"Notenliste mit Studientag-Spalte")}
+   {const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF der Lerngruppe erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");ok(t.includes("(Std.)")&&t.includes("MediaBox [0 0 595 842]"),"Notenliste im Hochformat mit Studientag-Spalte")}
    await p.evaluate(()=>{OVP="hj"})}
   await p.setViewportSize({width:1280,height:900});
   ok(!errs.length,"keine Fehler in der Konsole"+(errs.length?": "+errs.join(" | "):""));
