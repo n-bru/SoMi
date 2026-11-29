@@ -530,6 +530,23 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
    await p.evaluate(([g])=>go({tab:"gruppen",group:g,nl:g}),sid);
    {const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF der Lerngruppe erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");ok(t.includes("(Std.)")&&t.includes("MediaBox [0 0 595 842]")&&t.includes("/Count 1 "),"Notenliste auf einer Seite A4 hoch, mit Studientag-Spalte")}
    await p.evaluate(()=>{OVP="hj"})}
+  // 0.6.10: Arbeitsorte zuweisen, „klappt nicht“, Hinweis beim nächsten Mal, Orte anpassen, ohne Scrollen aufs iPhone
+  {await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe");go({tab:"gruppen",group:g.id})});await p.click("button:has-text('Arbeitsorte')");
+   ok(await p.evaluate(()=>document.body.classList.contains("erf")&&document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth),"Arbeitsorte passen ohne Scrollen aufs iPhone");
+   ok(await p.locator(".aog button >> nth=1").locator(".fr",{hasText:"Fl"}).count()===1,"Arbeitsorte: früheres „klappt nicht“ (Beispiel) auf der Kachel");
+   await p.click(".aopk button:text-is('Flur')");await p.click(".aog button >> nth=1");
+   ok(await p.locator(".toast",{hasText:"schon einmal nicht geklappt"}).count()===1,"Arbeitsorte: Warnung beim erneuten Zuweisen");
+   await p.click(".aopk button:text-is('Bibliothek')");await p.click(".aog button >> nth=2");
+   await p.click(".aopk button:has-text('klappt nicht')");await p.click(".aog button >> nth=2");
+   ok(await p.evaluate(()=>{const g=groupById(view.ao),a=aoDay(g.id,today()),ms=msOf(g);return okAo(a)&&a.r[ms[1].id].o==="fl"&&!a.r[ms[1].id].x&&a.r[ms[2].id].o==="bib"&&a.r[ms[2].id].x===1&&Object.keys(a.r).length===2}),"Arbeitsorte: zuweisen und „klappt nicht“ gespeichert");
+   ok(await p.locator(".aost",{hasText:"2 außerhalb · 1 ✗"}).count()===1,"Arbeitsorte: Stand sichtbar");
+   await p.click(".aopk button:text-is('Klasse')");await p.click(".aog button >> nth=1");
+   ok(await p.evaluate(()=>{const g=groupById(view.ao),a=aoDay(g.id,today());return !a.r[msOf(g)[1].id]}),"Arbeitsorte: zurück in die Klasse");
+   await p.click("button:has-text('Orte anpassen')");await p.fill(".cele [data-k='0']","Gang");await p.uncheck(".cele [data-on='3']");await p.fill(".cele [data-k='6']","Mensa");await dlgBtn("Speichern");
+   ok(await p.evaluate(()=>okOrte(db.orte)&&db.orte[0].k==="Gang"&&db.orte[0].id==="fl"&&db.orte[3].aus===true&&db.orte[6].k==="Mensa"&&db.orte[6].a==="Me")&&await p.locator(".aopk button:text-is('Sofa')").count()===0&&await p.locator(".aopk button:text-is('Mensa')").count()===1,"Arbeitsorte: Orte umbenennen, ausschalten, ergänzen");
+   await p.click("button:has-text('Verlauf')");ok(await p.locator(".cele [data-d]").count()===2,"Arbeitsorte: Verlauf mit zwei Tagen");await dlgBtn("Schließen");
+   const sid=await p.evaluate(()=>{const g=groupById(view.ao);return [g.id,msOf(g)[2].id]});await p.evaluate(([g,s])=>go({tab:"gruppen",group:g,sus:s}),sid);
+   ok(await p.locator(".card",{hasText:"Arbeitsorte"}).locator("text=1-mal nicht geklappt").count()===1,"Arbeitsorte auf der Kürzel-Seite")}
   await p.setViewportSize({width:1280,height:900});
   // 0.6.9: differenziertere Rückmeldung (Kriterien-Spalten, Tendenz, Stärken/Entwicklungsfelder)
   {const r=await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),s=msOf(g)[1],mk=(k,st,d)=>touch({id:uid(),gid:g.id,sid:s.id,k,s:st,fb:false,d:daysAgo(d),t:""});
