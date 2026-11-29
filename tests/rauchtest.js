@@ -531,6 +531,14 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
    {const [dl]=await Promise.all([p.waitForEvent("download"),p.click("button:has-text('PDF der Lerngruppe erstellen')")]);const t=fs.readFileSync(await dl.path(),"latin1");ok(t.includes("(Std.)")&&t.includes("MediaBox [0 0 595 842]")&&t.includes("/Count 1 "),"Notenliste auf einer Seite A4 hoch, mit Studientag-Spalte")}
    await p.evaluate(()=>{OVP="hj"})}
   await p.setViewportSize({width:1280,height:900});
+  // 0.6.9: differenziertere Rückmeldung (Kriterien-Spalten, Tendenz, Stärken/Entwicklungsfelder)
+  {const r=await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe"),s=msOf(g)[1],mk=(k,st,d)=>touch({id:uid(),gid:g.id,sid:s.id,k,s:st,fb:false,d:daysAgo(d),t:""});
+     const a=[mk("kont","1",40),mk("kont","1",39),mk("kont","3",2),mk("kont","3",1)],b=[mk("qual","4",40),mk("qual","4",39),mk("qual","2",2),mk("qual","2",1)];
+     const rk=rueck([...a,...b]);return {ta:tend(a),tb:tend(b),st:rk.st.join(" "),en:rk.en.join(" ")}});
+   ok(r.ta===1&&r.tb===-1,"Tendenz: besser und schwächer erkannt");ok(r.st.startsWith("Qualität")&&r.en.startsWith("Beteiligung")&&r.en.includes("nächstes Ziel"),"Stärken und Entwicklungsfelder aus den Ankertexten")}
+  await p.evaluate(()=>{const g=db.groups.find(g=>g.demo&&g.fach==="Mathe");OVP="all";go({tab:"gruppen",group:g.id,ov:g.id})});
+  ok(await p.locator(".tbl thead th",{hasText:"Qual."}).count()===1&&await p.locator(".tbl thead th",{hasText:"Bet."}).count()===1,"Übersicht mit Spalten je Kriterium");
+  await p.evaluate(()=>{OVP="hj"});
   ok(!errs.length,"keine Fehler in der Konsole"+(errs.length?": "+errs.join(" | "):""));
   for(const w of [390,820,1280]){await p.setViewportSize({width:w,height:900});await nav("Heute");await p.screenshot({path:path.join(require("os").tmpdir(),`somi-${w}.png`),fullPage:true})}
   await b.close();srv.close();console.log("Alle Prüfungen bestanden.")})().catch(e=>{console.error(e.message);process.exit(1)});

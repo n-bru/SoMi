@@ -16,6 +16,7 @@
 
 ## Stand
 
+- Hauptversion 0.6.9 (29.11.2026): Kriterien-Spalten mit Tendenz, Stärken und Entwicklungsfelder (Nicks Wahl „Beides“).
 - Hauptversion 0.6.8 (29.11.2026): Notenliste-PDF immer genau eine Seite A4 hoch (Nick), Schrift wird bei Bedarf kleiner.
 - Hauptversion 0.6.6 (29.11.2026): Studientage abhaken (zählt nicht zur Note), Import der Studientag-Spalte, gesonderte Leistungen und Studientage in den PDFs.
 - Hauptversion 0.6.5 (29.11.2026): Kontrollansicht vor dem Übernehmen alter Noten (Nicks Wunsch).
