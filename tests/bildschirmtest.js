@@ -49,6 +49,12 @@ const ANSICHTEN=[
   {name:"gesondert",titel:"Präsentation, Heft, Übung",js:`go({tab:"gruppen",group:${GM}.id,ka:${GM}.id,plm:true})`,voll:true},
   {name:"ruecklauf",titel:"Rückläufe",js:`go({tab:"gruppen",group:${GM}.id,rl:${GM}.id})`,voll:true},
   {name:"klassenliste",titel:"Klassenliste",js:`go({tab:"gruppen",kl:db.sus.find(s=>s.demo).code.split("-")[0]})`,voll:true},
+  // 0.6.1: Stunden und Auswertung
+  {name:"runde-fertig",titel:"Runde fertig",js:`ER={...erNeu(${GM}.id,"k"),i:999};go({tab:"heute",group:${GM}.id,erf:${GM}.id})`,erf:true},
+  {name:"stunden",titel:"Stunden",js:`OVP="all";go({tab:"gruppen",group:${GM}.id,std:${GM}.id})`,voll:true},
+  {name:"stunde",titel:"Stunde Mathe",js:`OVP="all";SHOW=true;go({tab:"gruppen",group:${GM}.id,std:${GM}.id,stdd:stdDays(${GM},"0000-00-00")[0]})`,voll:true},
+  {name:"stunde-sport",titel:"Stunde Sport",js:`OVP="all";SHOW=true;go({tab:"gruppen",group:${GS}.id,std:${GS}.id,stdd:stdDays(${GS},"0000-00-00")[0]})`,voll:true},
+  {name:"ka",titel:"Klassenarbeit mit Auswertung",js:`{SHOW=true;const a=db.ka.find(a=>a.demo&&!a.k);KE={kid:a.id,i:0,rg:0};go({tab:"gruppen",group:a.gid,ka:a.gid,kad:a.id})}`,voll:true},
   // Sperrbildschirm zuletzt: Die Sperre bleibt im Speicher dieses Geräts, danach käme jede Ansicht gesperrt.
   {name:"gesperrt",titel:"Sperrbildschirm",js:`(async()=>{const salt=b64(rnd(16));LKEY=await codeKey("2468",salt);db.lock={salt,len:4,after:1};save();await SAVEQ;lockNow()})()`},
 ];

@@ -53,7 +53,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 input,select,textarea{font:inherit;font-size:max(16px,1rem);color:var(--ink);background:var(--card);border:1.5px solid var(--fld);border-radius:12px;padding:11px 12px;width:100%}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--sig);outline-offset:1px}
 textarea{min-height:76px;resize:vertical}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .pick{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}.pick.p4{grid-template-columns:repeat(4,minmax(0,1fr))}.pick button{min-width:0;hyphens:manual}
 .pick button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 4px;font-weight:700;font-size:.9rem;min-height:40px}
 .pick .on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
@@ -208,7 +208,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.0",SOMI_STAND="16.11.2026";
+const SOMI_VERSION="0.6.1",SOMI_STAND="29.11.2026";
 const KEY="somi-v1";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -469,7 +469,7 @@ function seqCard(g,ms){if(!ms.length)return `<div class="card"><p class="muted">
   const ks=ER.ks,runs=Object.values(ER.run),nA=runs.filter(v=>v==="abw").length,nB=runs.filter(v=>v!=="abw"&&Object.keys(v).length).length;
   const sum=`${nB} bewertet${nA?` · ${nA} nicht anwesend`:""}`;
   if(ER.i>=ms.length)return `<div class="card seqdone fill"><b style="font-size:1.2rem">Fertig</b><p>${nB} bewertet${nA?`, ${nA} nicht anwesend`:""}.</p>
-    <p class="row" style="flex-wrap:wrap;margin-bottom:0"><button class="btn" onclick="ER.i=${ms.length-1};render()">‹ Letzte ansehen</button><button class="btn" onclick="ER.i=0;ER.run={};ER.ks=null;ER.fresh=1;render()">Neue Runde</button><button class="btn pri" onclick="go({tab:view.tab,group:${ja(g.id)},ov:${ja(g.id)}})">Zur Übersicht</button></p></div>`;
+    <p class="row" style="flex-wrap:wrap;margin-bottom:0"><button class="btn" onclick="ER.i=${ms.length-1};render()">‹ Letzte ansehen</button><button class="btn" onclick="ER.i=0;ER.run={};ER.ks=null;ER.fresh=1;render()">Neue Runde</button><button class="btn" onclick="go({tab:view.tab,group:${ja(g.id)},ov:${ja(g.id)}})">Zur Übersicht</button><button class="btn pri" onclick="go({tab:view.tab,group:${ja(g.id)},std:${ja(g.id)},stdd:${ja(ER.d||today())}})">Zusammenfassung</button></p></div>`;
   const SP=fOf(g)==="Sport",s=ms[ER.i],r=ER.run[s.id],at=SP?attOf(g.id,s.id,ER.d||today()):null,abw=r==="abw"||at?.st==="abw",lz=lezOf(s,fOf(g)),rk=lz.length?lz.map(z=>"z:"+z.id):ks;
   const rows=rk.map(k=>{const z=lz.find(x=>"z:"+x.id===k),K=KMAP[k],id=r&&!abw?r[k]:null,o=id?db.obs.find(x=>x.id===id):null;
     if(z)return `<div class="pad mx mxz" role="group" aria-label="Förderplanziel: ${esc(z.t)}"><button class="seqk" onclick="lezInfo(${ja(z.t)})" aria-label="Förderplanziel: ${esc(z.t)}"><b>${esc(z.t)}</b></button>${padRow(k,o?.s,"Ziel "+z.t)}</div>`;
@@ -543,7 +543,7 @@ function sportV(g){const ms=msOf(g),d=ER.d||today(),day=new Map(db.att.filter(a=
   const sum=cnt.map(([k,n])=>`${n} ${ST[k]}`).join(" · ")||"noch nichts erfasst";
   if(!ms.length)return head+`<div class="card"><p class="muted">Noch niemand in dieser Gruppe.</p></div>`;
   if(ER.i>=ms.length)return head+`<div class="card seqdone fill"><b style="font-size:1.2rem">Fertig</b><p>${esc(sum)}.</p>
-    <p class="row" style="flex-wrap:wrap;margin-bottom:0"><button class="btn" onclick="ER.i=${ms.length-1};render()">‹ Letzte ansehen</button><button class="btn" onclick="ER.i=0;render()">Von vorn</button><button class="btn pri" onclick="go({tab:view.tab,group:${ja(g.id)},ov:${ja(g.id)},att:true})">Zur Übersicht</button></p>${dat}</div>`;
+    <p class="row" style="flex-wrap:wrap;margin-bottom:0"><button class="btn" onclick="ER.i=${ms.length-1};render()">‹ Letzte ansehen</button><button class="btn" onclick="ER.i=0;render()">Von vorn</button><button class="btn" onclick="go({tab:view.tab,group:${ja(g.id)},ov:${ja(g.id)},att:true})">Zur Übersicht</button><button class="btn pri" onclick="go({tab:view.tab,group:${ja(g.id)},std:${ja(g.id)},stdd:${ja(d)}})">Zusammenfassung</button></p>${dat}</div>`;
   const s=ms[ER.i],a=day.get(s.id),rest=ms.slice(ER.i).filter(x=>!day.has(x.id)).length;
   return head+`<div class="card seqc fill"><div class="seqhd">${bigSus(s)}<span class="muted small" title="${esc(sum)}">${ER.i+1}/${ms.length}</span></div>
   <div class="bar" aria-hidden="true"><i style="width:${Math.round(ER.i/ms.length*100)}%"></i></div>
@@ -583,6 +583,48 @@ function attOvV(g){const from=ovFrom(),all=db.att.filter(a=>a.gid===g.id&&a.d>=f
   ${g.arch?"":`<p><button class="btn pri block" onclick="erStart(${ja(g.id)},'s')">Stundenstatus erfassen</button></p>`}`}
 
 let OVP="hj",OVD="";
+/* ===== 0.6.1: Stunden-Übersicht (Nick 29.11.2026). Eine Stunde = Lerngruppe + Datum. Nur ansehen; ändern über die Kürzel-Seite. ===== */
+const wDay=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
+function stdDays(g,from){const S=new Set(),add=l=>{for(const x of l)if(x.gid===g.id&&x.d>=from)S.add(x.d)};add(db.obs);add(db.att);add(db.asv.filter(a=>a.m==="stoer"));add(db.ka);return [...S].sort().reverse()}
+function stdInfo(g,d){const obs=db.obs.filter(o=>o.gid===g.id&&o.d===d),att=db.att.filter(a=>a.gid===g.id&&a.d===d),st=db.asv.filter(a=>a.gid===g.id&&a.d===d&&a.m==="stoer"),ka=db.ka.filter(a=>a.gid===g.id&&a.d===d);
+  const ids=new Set(g.members),extra=[...new Set([...obs,...att,...st].map(x=>x.sid))].filter(id=>!ids.has(id)).map(susById).filter(Boolean);
+  const ms=[...msOf(g),...extra.sort((a,b)=>byNum(a.code,b.code))],bew=new Set(obs.map(o=>o.sid)),abw=new Set(att.filter(a=>a.st==="abw").map(a=>a.sid));
+  return {obs,att,st,ka,ms,bew,abw,ohne:ms.filter(s=>g.members.includes(s.id)&&!bew.has(s.id)&&!abw.has(s.id))}}
+function stdKurz(g,x){const SP=g.fach==="Sport",p=[];
+  if(x.bew.size)p.push(`${x.bew.size} bewertet`);
+  if(SP&&x.att.length){const c=Object.keys(ST).map(k=>[k,x.att.filter(a=>a.st===k).length]).filter(([k,n])=>n&&k!=="akt");p.push(...c.map(([k,n])=>`${n} ${STK[k]}`));if(!c.length)p.push("alle aktiv")}
+  if(x.st.length)p.push(`Störungen ${hid(String(x.st.length))}`);
+  for(const a of x.ka)p.push(esc(a.t));
+  return p.join(" · ")||"–"}
+function stdListV(){const g=groupById(view.std);if(!g){view={tab:view.tab,group:view.std};return groupV()}
+  const ds=stdDays(g,ovFrom()),id=ja(g.id);
+  return `<button class="btn ghost" onclick="back()">‹ Zurück</button>
+  <div class="between"><h1 style="margin-bottom:4px">Stunden</h1><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${ssBtn()}</span></div><p class="muted" style="margin-top:0">${esc(gName(g))} · was an einem Tag erfasst wurde</p>
+  ${perPick()}
+  ${ds.length?ds.map(d=>`<button class="card tap row std" onclick="go({tab:view.tab,group:${id},std:${id},stdd:${ja(d)}})"><div class="grow"><div class="code">${esc(wDay(d))}</div><div class="muted small">${stdKurz(g,stdInfo(g,d))}</div></div><span aria-hidden="true" class="muted">›</span></button>`).join("")
+  :`<p class="muted">In diesem Zeitraum gibt es noch keine Einträge.</p>`}`}
+function stdV(){const g=groupById(view.std),d=view.stdd;if(!g||!okDate(d)){view={tab:view.tab,group:view.std};return groupV()}
+  const SP=g.fach==="Sport",x=stdInfo(g,d),id=ja(g.id);
+  const ks=KRIT.filter(K=>!K.pl&&K.k!=="lez"&&x.obs.some(o=>o.k===K.k)).map(K=>K.k),hasZ=x.obs.some(o=>o.k==="lez");
+  const cell=(sid,k)=>{const os=x.obs.filter(o=>o.sid===sid&&o.k===k).sort((a,b)=>a.upd-b.upd);return os.length?os.map(o=>hid(oTxt(o))).join(" "):"–"};
+  const cnt=Object.keys(ST).map(k=>[k,x.att.filter(a=>a.st===k).length]).filter(([,n])=>n),np=x.att.filter(a=>a.np);
+  const head=[...(SP?[`<th>Status</th>`]:[]),...ks.map(k=>`<th class="num">${KMAP[k].kz||esc(KMAP[k].t)}</th>`),...(hasZ?[`<th class="num">Ziele</th>`]:[]),`<th class="num" title="massive Unterrichtsstörung">Stör.</th>`].join("");
+  const rows=x.ms.map(s=>{const a=x.att.find(y=>y.sid===s.id),n=x.st.filter(y=>y.sid===s.id).length;
+    return `<tr onclick="go({tab:view.tab,group:${id},sus:${ja(s.id)}})"><th scope="row"><span class="code">${esc(s.code)}</span> ${profTag(s)}${nm(s)}</th>${SP?`<td class="small">${a?STK[a.st]+(a.np?" · o. Planer":""):"–"}</td>`:""}${ks.map(k=>`<td class="num">${cell(s.id,k)}</td>`).join("")}${hasZ?`<td class="num">${cell(s.id,"lez")}</td>`:""}<td class="num">${n?hid("⚠"+(n>1?" "+n:"")):"–"}</td></tr>`}).join("");
+  const sw=x.obs.filter(o=>o.t).reduce((m,o)=>{(m[o.sid]??=new Set()).add(o.t);return m},{});
+  const kurz=[`${x.bew.size} bewertet`,...(x.ohne.length?[`${x.ohne.length} ohne Eintrag`]:[]),...(x.st.length?[`Störungen ${hid(String(x.st.length))}`]:[])].join(" · ");
+  return `<button class="btn ghost" onclick="back()">‹ Zurück</button>
+  <div class="between"><h1 style="margin-bottom:4px;font-size:1.4rem">${esc(wDay(d))}</h1><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${nmBtn()}${ssBtn()}</span></div>
+  <p class="muted" style="margin-top:0">${esc(gName(g))} · ${kurz}</p>
+  ${SP&&x.att.length?`<div class="card"><b>Stundenstatus</b><p class="small" style="margin:6px 0 0">${cnt.map(([k,n])=>`${n} ${STK[k]}`).join(" · ")}${np.length?` · ${np.length} ohne Schulplaner`:""}</p>
+    ${cnt.some(([k])=>k!=="akt")?`<p class="small muted" style="margin:6px 0 0">${["abw","ohne","unf"].map(k=>{const l=x.att.filter(a=>a.st===k);return l.length?`${STK[k]}: ${l.map(a=>esc(susById(a.sid)?.code||"?")).join(", ")}`:""}).filter(Boolean).join("<br>")}</p>`:""}
+    ${np.length?`<p class="small muted" style="margin:6px 0 0">ohne Schulplaner: ${np.map(a=>esc(susById(a.sid)?.code||"?")).join(", ")}</p>`:""}</div>`:""}
+  ${x.ka.length?`<div class="card"><b>Leistungen an diesem Tag</b><div class="gbtn" style="margin-top:8px">${x.ka.map(a=>`<button class="btn" onclick="go({tab:view.tab,group:${id},ka:${id},${a.k?"plm:true,":""}kad:${ja(a.id)}})">${esc(a.t)}</button>`).join("")}</div></div>`:""}
+  ${x.ms.length?`<div class="card" style="padding:6px 4px;overflow-x:auto"><table class="tbl"><thead><tr><th>Kürzel</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="muted">Noch niemand in dieser Gruppe.</p>`}
+  ${x.ohne.length?`<p class="small"><b>Ohne Eintrag:</b> ${x.ohne.map(s=>esc(s.code)).join(", ")}</p>`:""}
+  ${x.st.length?`<div class="card"><b>Störungen</b>${SHOW?x.st.sort((a,b)=>a.upd-b.upd).map(a=>`<p class="small" style="margin:6px 0 0"><span class="code">${esc(susById(a.sid)?.code||"?")}</span>: ${esc(a.t||"")}</p>`).join(""):`<p class="small muted" style="margin:6px 0 0">Verborgen. „Noten zeigen“ blendet die Notizen ein.</p>`}</div>`:""}
+  ${Object.keys(sw).length?`<div class="card"><b>Stichworte</b>${SHOW?Object.entries(sw).map(([sid,t])=>`<p class="small" style="margin:6px 0 0"><span class="code">${esc(susById(sid)?.code||"?")}</span>: ${[...t].map(esc).join(" · ")}</p>`).join(""):`<p class="small muted" style="margin:6px 0 0">Verborgen. „Noten zeigen“ blendet sie ein.</p>`}</div>`:""}
+  <p class="small muted">Nur zum Ansehen. Ändern oder löschen: Kürzel antippen, dann auf seiner Seite.${SP?"":" „nicht anwesend“ aus der Runde wird nicht gespeichert; diese Kinder stehen unter „ohne Eintrag“."}</p>`}
 function ovV(){const g=groupById(view.ov);if(!g){view={tab:view.tab,group:view.ov};return groupV()}
   if(g.fach==="Sport"&&view.att)return attOvV(g);
   const from=ovFrom();
@@ -721,9 +763,11 @@ function kaV(){const a=kaById(view.kad),g=a&&groupById(a.gid);if(!a||!g){view={t
   ${ro||!ms.length?"":PU&&KE.ein?rgEdit(a,g):`<p><button class="btn pri block" onclick="kaEin()">${NO?"Noten":"Punkte"} eintragen${KE.rg?` (Gruppe ${KE.rg})`:""}</button></p>`}
   <div class="card"><b>Notenspiegel</b><div class="spg" style="margin-top:8px">${spg.map((x,i)=>`<div><span class="muted small">${i+1}</span><b>${hid(String(x))}</b></div>`).join("")}</div>
   <p class="small muted" style="margin:8px 0 0">${c.p} ${a.k?"bewertet":"mitgeschrieben"}${c.fehlt?` · ${c.fehlt} ${kaStL(a,"fehlt")}`:""}${c.nach?` · ${c.nach} ${a.k?"holen nach":c.nach===1?"schreibt nach":"schreiben nach"}`:""}${schnitt!=null?` · Schnitt ${hid(fmt1(schnitt))}`:""}. Der Spiegel zählt ganze Noten.</p></div>
+  ${kaAusCard(a,g)}
   ${ms.length?`<div class="card" style="padding:6px 4px;overflow-x:auto"><table class="tbl"><thead><tr><th>Kürzel</th>${PU?`<th class="num">Gruppe</th>`:""}${NO?"":`<th class="num">Punkte</th>`}<th class="num">Note</th><th>Vermerk</th></tr></thead><tbody>${ms.map(row).join("")}</tbody></table></div>`:`<p class="muted">Noch niemand in dieser Gruppe.</p>`}
   ${NO?"":`<div class="card"><b>Notenschlüssel</b><p class="small muted" style="margin:4px 0 8px">SILP Mathe 4.3, ${KASN[a.sk]}. Mindestpunkte auf halbe Punkte gerundet.${kaTend()?" Tendenz: Jede Note ist in drei gleich große Bereiche geteilt (oberes Drittel +, unteres Drittel −).":""}</p>
   <table class="tbl" style="cursor:default"><thead><tr><th>Note</th><th class="num">ab Punkte</th><th class="num">ab %</th></tr></thead><tbody>${gr.map((p,i)=>`<tr style="cursor:default"><td>${i+1}</td><td class="num">${fmtP(p)}</td><td class="num">${KASCHL[a.sk][i]} %</td></tr>`).join("")}<tr style="cursor:default"><td>6</td><td class="num">darunter</td><td class="num"></td></tr></tbody></table></div>`}
+  ${ms.length?kaPdfCard(a,g):""}
   ${ro?"":`<details class="card"><summary style="font-weight:800">${L[0]} bearbeiten</summary>
     <label for="ket">Titel</label><input id="ket" maxlength="80" value="${esc(a.t)}" onchange="kaEdit('t',this.value)">
     <div class="two"><div><label for="ked">Datum</label><input id="ked" type="date" value="${esc(a.d)}" onchange="kaEdit('d',this.value)"></div>
@@ -733,6 +777,45 @@ function kaV(){const a=kaById(view.kad),g=a&&groupById(a.gid);if(!a||!g){view={t
     <label>Zählt im Bereich</label><div class="pick" style="grid-template-columns:repeat(2,1fr)">${PUEB.map(b=>`<button class="${a.b===b?"on":""}" aria-pressed="${a.b===b}" onclick="kaEdit('b','${b}')">${esc(KMAP[b].t)}</button>`).join("")}</div>`:""}
     <p style="margin:14px 0 0"><button class="btn ghost danger" onclick="kaDel(${ja(a.id)})">${a.k?"Löschen":`${L[0]} löschen`}</button></p></details>`}`}
 
+/* 0.6.1: Auswertung einer Überprüfung (Nick 29.11.2026): Spanne, Anteil 5 und 6, Hinweis ab mehr als einem Drittel, Riegen, PDF */
+function kaAus(a,list){const ns=list.map(s=>kaNote(a,s.id)).filter(Boolean),w=ns.map(nWert),NO=plNote(a);
+  const ps=NO?[]:list.map(s=>{const x=a.r[s.id];return x&&!x.st&&x.p!=null?{p:x.p,q:x.p/(x.mx||a.max)}:null}).filter(Boolean);
+  const best=ns.length?ns.reduce((b,n)=>nWert(n)<nWert(b)?n:b):null,low=ns.length?ns.reduce((b,n)=>nWert(n)>nWert(b)?n:b):null;
+  const u=w.filter(v=>Math.round(v)>=5).length;
+  return {n:ns.length,schnitt:w.length?w.reduce((s,v)=>s+v,0)/w.length:null,best,low,u,pmin:ps.length?Math.min(...ps.map(x=>x.p)):null,pmax:ps.length?Math.max(...ps.map(x=>x.p)):null,
+    q:ps.length?ps.reduce((s,x)=>s+x.q,0)/ps.length:null}}
+function kaAusCard(a,g){const all=msOf(g),A=kaAus(a,all);if(!A.n)return "";
+  const KA=!a.k&&g.fach==="Mathe",drittel=KA&&A.u*3>A.n,PU=a.k==="pue",rgs=PU?rgUsed(a):[];
+  const rgRows=rgs.map(r=>{const l=all.filter(s=>a.rg?.[s.id]===r),R=kaAus(a,l);return `<tr style="cursor:default"><td>Gr. ${r}</td><td class="num">${R.n} / ${l.length}</td><td class="num">${R.schnitt!=null?hid(fmt1(R.schnitt)):"–"}</td><td class="num">${R.n?hid(nTxt(R.best)+" bis "+nTxt(R.low)):"–"}</td></tr>`}).join("");
+  return `<div class="card"><b>Auswertung</b>
+  <p class="small" style="margin:6px 0 0">Beste Note ${hid(nTxt(A.best))} · schwächste ${hid(nTxt(A.low))}${A.pmin!=null?` · Punkte ${hid(fmtP(A.pmin)+" bis "+fmtP(A.pmax))} · im Schnitt ${hid(fmt1(A.q*100)+" %")}`:""}</p>
+  <p class="small" style="margin:6px 0 0">Note 5 oder 6: ${hid(`${A.u} von ${A.n} (${Math.round(A.u/A.n*100)} %)`)}</p>
+  ${drittel&&SHOW?`<p class="small" style="margin:8px 0 0;border-left:4px solid var(--sig);padding-left:8px"><b>Mehr als ein Drittel unter „ausreichend“.</b> Sprich das Ergebnis mit der Schulleitung ab, wenn euer Leistungskonzept das vorsieht.</p>`:""}
+  ${rgs.length?`<table class="tbl" style="cursor:default;margin-top:8px"><thead><tr><th>Gruppe</th><th class="num">bewertet</th><th class="num">Schnitt</th><th class="num">Spanne</th></tr></thead><tbody>${rgRows}</tbody></table>`:""}</div>`}
+function kaPdfCard(a,g){const hasN=g.members.some(id=>NAMES[id]);
+  return `<div class="card"><b>PDF</b><p class="small muted" style="margin:4px 0 8px">Notenspiegel, Auswertung und Liste aller Kürzel zum Abheften. ${isIOS?"Es öffnet sich das Teilen-Fenster: „In Dateien sichern“ oder „Drucken“.":"Die Datei wird heruntergeladen."} Enthält Noten, also nicht am Beamer öffnen.</p>
+  ${hasN?`<label class="swr"><span class="grow">Namen ins PDF<span class="sub">Sonst stehen nur die Kürzel drin.</span></span><input type="checkbox" class="sw" ${PDFNM?"checked":""} onchange="PDFNM=this.checked"></label>`:""}
+  <button class="btn pri block" onclick="kaPdf(${ja(a.id)})">PDF erstellen</button></div>`}
+async function kaPdf(id){const a=kaById(id),g=a&&groupById(a.gid);if(!a||!g)return;const ms=msOf(g),NO=plNote(a),PU=a.k==="pue",A=kaAus(a,ms),c=kaSt(a);
+  const d=new Pdf(595,842,40),L=d.M,W=d.W-2*d.M,NMP=PDFNM&&hasNames();
+  d.text(L,d.y+16,pTxt(a.t),{size:17,bold:1});d.y+=26;
+  d.wrap(pTxt(`${gName(g)}${a.k?` · ${KMAP[a.k].t}${PU?` · ${a.art?a.art+" · ":""}${KMAP[a.b].t}`:""}`:""} · ${dDEy(a.d)}${NO?"":` · ${fmtP(a.max)} Punkte · Schlüssel ${KASN[a.sk]}`} · erstellt am ${dDEy(today())}`),L,W,{size:9.5,color:"muted"});d.y+=8;
+  const spg=[1,2,3,4,5,6].map(n=>ms.filter(s=>{const x=kaNote(a,s.id);return x&&Math.round(nWert(x))===n}).length);
+  d.text(L,d.y+11,"Notenspiegel",{size:11,bold:1});d.y+=18;
+  const bw=W/6;spg.forEach((n,i)=>{d.rect(L+i*bw,d.y,bw-6,34,{fill:"soft"});d.text(L+i*bw+(bw-6)/2,d.y+13,String(i+1),{size:9,color:"muted",align:"center"});d.text(L+i*bw+(bw-6)/2,d.y+28,String(n),{size:12,bold:1,align:"center"})});d.y+=44;
+  const lines=[`${c.p} ${a.k?"bewertet":"mitgeschrieben"}${c.fehlt?` · ${c.fehlt} ${kaStL(a,"fehlt")}`:""}${c.nach?` · ${c.nach} ${a.k?"holen nach":"schreiben nach"}`:""}${A.schnitt!=null?` · Schnitt ${fmt1(A.schnitt)}`:""}`];
+  if(A.n)lines.push(`Beste Note ${nTxt(A.best)} · schwächste ${nTxt(A.low)}${A.pmin!=null?` · Punkte ${fmtP(A.pmin)} bis ${fmtP(A.pmax)} · im Schnitt ${fmt1(A.q*100)} %`:""} · Note 5 oder 6: ${A.u} von ${A.n} (${Math.round(A.u/A.n*100)} %)`);
+  for(const t of lines)d.wrap(pTxt(t),L,W,{size:9.5});
+  if(PU)for(const r of rgUsed(a)){const l=ms.filter(s=>a.rg?.[s.id]===r),R=kaAus(a,l);d.wrap(pTxt(`Gruppe ${r}: ${R.n} von ${l.length} bewertet${R.schnitt!=null?` · Schnitt ${fmt1(R.schnitt)} · ${nTxt(R.best)} bis ${nTxt(R.low)}`:""}`),L,W,{size:9.5})}
+  d.y+=10;
+  const cols=[["Kürzel",NMP?190:90],["Profil",50],...(PU?[["Gruppe",50]]:[]),...(NO?[]:[["Punkte",70]]),["Note",50],["Vermerk",0]];cols[cols.length-1][1]=W-cols.slice(0,-1).reduce((s,x)=>s+x[1],0);
+  const row=(vals,o={})=>{d.need(16);const y=d.y;let x=L;vals.forEach((v,i)=>{d.text(x,y+11,pTxt(v),{size:9.5,bold:o.bold,color:o.color});x+=cols[i][1]});d.y=y+16;d.line(L,d.y-3,L+W,d.y-3)};
+  row(cols.map(c=>c[0]),{bold:1,color:"muted"});
+  for(const s of ms){const x=a.r[s.id]||{},n=kaNote(a,s.id);
+    row([s.code+(NMP&&NAMES[s.id]?` · ${NAMES[s.id]}`:""),(s.profil||"r")==="zd"?"LE":s.profil==="na"?"NA":"",...(PU?[String(a.rg?.[s.id]||"–")]:[]),...(NO?[]:[x.st?"":x.p!=null?fmtP(x.p)+(x.mx?` / ${fmtP(x.mx)}`:""):"–"]),x.st?kaStL(a,x.st):n?nTxt(n):"–",x.na?"NA gewährt":""])}
+  if(!NO){d.y+=12;d.wrap(pTxt(`Notenschlüssel (SILP Mathe 4.3, ${KASN[a.sk]}): `+kaGr(a.sk,a.max).map((p,i)=>`${i+1} ab ${fmtP(p)}`).join(" · ")+" · 6 darunter"),L,W,{size:9,color:"muted"})}
+  const name=`somi-${pTxt(a.t).replace(/[^\w-]+/g,"_")}-${a.d}.pdf`;
+  if(await giveFile(name,d.bytes(`SoMi · ${gName(g)} · vertraulich`),"application/pdf"))toast("PDF erstellt")}
 function rgBar(a,g,noEdit){const u=rgUsed(a),cnt=n=>g.members.filter(id=>a.rg?.[id]===n).length;
   return `<div class="row rgbar" role="group" aria-label="Gruppe">${KE.ein?`<b class="grow">Gruppen einteilen</b><button class="btn pri small" onclick="KE.ein=false;render()">Fertig</button>`
   :`<div class="pick grow" style="grid-template-columns:repeat(${u.length+1},1fr)"><button class="${KE.rg?"":"on"}" aria-pressed="${!KE.rg}" onclick="KE.rg=0;KE.i=0;render()">Alle</button>${u.map(n=>`<button class="${KE.rg===n?"on":""}" aria-pressed="${KE.rg===n}" aria-label="Gruppe ${n}, ${cnt(n)} Kürzel" onclick="KE.rg=${n};KE.i=0;render()">Gr. ${n}</button>`).join("")}</div>${noEdit?"":`<button class="btn small" onclick="KE.ein=true;render()">Einteilen</button>`}`}</div>`}
@@ -932,7 +1015,7 @@ gruppen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 profil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1"/></svg>'};
 function renderNav(){$("#nav").innerHTML=[["heute","Heute"],["gruppen","Lerngruppen"],["profil","Einstellungen"]].map(([k,t])=>`<button class="${view.tab===k?"on":""}" ${view.tab===k?'aria-current="page"':""} onclick="navTo('${k}')">${ICON[k].replace("<svg ",'<svg aria-hidden="true" ')}${t}</button>`).join("")}
 // Verlauf der Ansichten: „Zurück“ führt dorthin, wo man herkam
-let HIST=[];const vkey=v=>JSON.stringify([v.sub,v.tab,v.group,v.sus,v.erf,v.ov,v.ka,!!v.plm,v.kad,!!v.kae,v.names,v.rl,v.rld,!!v.imp,v.kl,v.nkl,!!v.att]);
+let HIST=[];const vkey=v=>JSON.stringify([v.sub,v.tab,v.group,v.sus,v.erf,v.ov,v.ka,!!v.plm,v.kad,!!v.kae,v.names,v.rl,v.rld,!!v.imp,v.kl,v.nkl,!!v.att,v.std,v.stdd]);
 function go(v){const i=HIST.findIndex(h=>vkey(h)===vkey(v));if(i>=0)HIST.length=i;else if(view&&vkey(view)!==vkey(v))HIST.push(view);view=v;render();window.scrollTo(0,0)}
 function back(){view=HIST.pop()||{tab:view.tab};render();window.scrollTo(0,0)}
 function navTo(k){HIST=[];go({tab:k})}
@@ -949,6 +1032,8 @@ function render(){if(WIPED)return; // gesperrt: Ansicht bleibt stehen, bis entsp
   else if(view.kad)a.innerHTML=kaV();
   else if(view.ka)a.innerHTML=kaListV();
   else if(view.ov)a.innerHTML=ovV();
+  else if(view.stdd)a.innerHTML=stdV();
+  else if(view.std)a.innerHTML=stdListV();
   else if(view.sus)a.innerHTML=susV();
   else if(view.kl)a.innerHTML=klV();
   else if(view.group)a.innerHTML=groupV();
@@ -1079,7 +1164,7 @@ function groupV(){const g=groupById(view.group);if(!g){view={tab:"gruppen"};retu
   ${ro?"":`<h2>Erfassen</h2><div class="gbtn">${M?b("Ganze Klasse nacheinander",`erStart(${id},'k')`," pri")+b("Einzeln bewerten",`erStart(${id},'e')`)
     :b("Stundenstatus erfassen",`erStart(${id},'s')`," pri")+b("Ganze Klasse bewerten",`erStart(${id},'k')`)+b("Einzeln bewerten",`erStart(${id},'e')`)}</div>
     ${ms.length&&stale(g).length?`<p class="small" style="margin:8px 0 0"><b>Seit 2 Wochen ohne Eintrag:</b> ${stale(g).map(x=>esc(x.code)).join(", ")}</p>`:""}`}
-  <h2>Auswerten</h2><div class="gbtn">${b(M?"Übersicht Sonstige Mitarbeit":"Übersicht Sonstige Leistungen",`go({tab:view.tab,group:${id},ov:${id}})`)}${M?"":b("Übersicht Stundenstatus",`go({tab:view.tab,group:${id},ov:${id},att:true})`)}</div>
+  <h2>Auswerten</h2><div class="gbtn">${b(M?"Übersicht Sonstige Mitarbeit":"Übersicht Sonstige Leistungen",`go({tab:view.tab,group:${id},ov:${id}})`)}${M?"":b("Übersicht Stundenstatus",`go({tab:view.tab,group:${id},ov:${id},att:true})`)}${b("Stunden",`go({tab:view.tab,group:${id},std:${id}})`)}</div>
   <h2>Leistungen und Listen</h2><div class="gbtn">${b((M?"Klassenarbeiten":"Schriftliche Überprüfungen")+n(kaOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id}})`)}${b((M?"Präsentation, Heft, Übung":"Punktuelle Überprüfungen")+n(plOf(g.id).length),`KD=null;go({tab:view.tab,group:${id},ka:${id},plm:true})`)}${b("Rückläufe"+n(nrl),`RD=null;go({tab:view.tab,group:${id},rl:${id}})`)}</div>
   <h2>Kinder (${ms.length})</h2>
   ${ro?"":SD?`<div class="card"><b>Schüler:in hinzufügen</b>
