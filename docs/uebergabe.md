@@ -1,4 +1,4 @@
-# Übergabe SoMi (Stand 29.11.2026)
+# Übergabe SoMi (Stand 11.12.2026)
 
 ## Wo was liegt
 
@@ -16,6 +16,7 @@
 
 ## Stand
 
+- Beta 0.6.12 (11.12.2026): Mathe-Runde standardmäßig nur Beteiligung (Nick), ein Tippen speichert und geht weiter. Schalter „Runde mit allen Kriterien“ unter Noten berechnen. Notenvorschlag dann ab 3 Einträgen. Offen: Nick prüft, ob ihm eine Note nur aus Beteiligung reicht (SILP: Qualität vor Quantität).
 - Hauptversion 0.6.11 (29.11.2026): Arbeitsorte-Übersicht mit Namen, Kürzel und Ort je Tag.
 - Hauptversion 0.6.10 (29.11.2026): Arbeitsorte (Nick): pro Stunde zuweisen, wer wo arbeitet, „klappt nicht“ antippen, beim nächsten Mal Hinweis je Kürzel. Orte anpassbar. Zählt nicht zur Note.
 - Hauptversion 0.6.9 (29.11.2026): Kriterien-Spalten mit Tendenz, Stärken und Entwicklungsfelder (Nicks Wahl „Beides“).

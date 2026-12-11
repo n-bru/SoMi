@@ -153,7 +153,7 @@ body.erf main{height:100dvh;display:flex;flex-direction:column;overflow:hidden;p
 body.erf main>*{flex:none}body.erf main>.fill{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
 body.erf .fill>*{flex:none}body.erf .padwrap{position:static;box-shadow:none;margin:6px 0 0;padding:0}
 .mxw{flex:1 1 auto!important;min-height:0;display:grid;gap:5px;align-content:start}
-.mxw .mx{margin:0}.mxw .mx>*{min-height:0!important;height:100%}.mxw .mxh{margin:4px 0 0}
+.mxw.one{--mxr:110px}.mxw.one .mx button[data-s]{font-size:1.2rem}.mxw .mx{margin:0}.mxw .mx>*{min-height:0!important;height:100%}.mxw .mxh{margin:4px 0 0}
 .erx{display:flex;gap:6px;margin-top:6px}.erx #erT{flex:1;min-width:0}.erx #erD{flex:none;width:auto;max-width:44%}
 body.erf .stgrid{flex:1 1 auto!important;min-height:0;grid-template-rows:repeat(2,minmax(0,96px));align-content:start}body.erf .stgrid .btn{min-height:0;height:100%}
 .rgbar{gap:6px;margin:0 0 10px}.rgbar .pick button{padding:6px 2px}.rgr{gap:8px;margin:5px 0}.rgr .code{min-width:88px;flex:none;white-space:nowrap}
@@ -220,7 +220,7 @@ body.erf .stgrid .btn{min-height:52px}
 "use strict";
 /* ===== Speicher =====
    Technik-Kern übernommen aus Pfad 1.1.3 (hbg-pfad/pfad, quelle/pfad.html). Liste der Bausteine: docs/technik-aus-pfad.md */
-const SOMI_VERSION="0.6.11",SOMI_STAND="29.11.2026";
+const SOMI_VERSION="0.6.12",SOMI_STAND="11.12.2026";
 const KEY="somi-v1";
 const FAECHER=["Mathe","Sport"];
 const KURSE={"-":"ohne Kurs","E":"E-Kurs","G":"G-Kurs"};
@@ -284,7 +284,7 @@ const okStr=(s,n=4000)=>s==null||typeof s==="string"&&s.length<=n,okNum=v=>v==nu
 const okSY=s=>typeof s==="string"&&/^\d{4}\/\d{2}$/.test(s);
 function okSus(s){try{return !!s&&okId(s.id)&&typeof s.code==="string"&&s.code.length<=40&&okStr(s.cls,20)&&okStr(s.icon,16)&&Object.hasOwn(PROFILE,s.profil||"r")&&okStr(s.na,2000)&&(s.zdNote==null||typeof s.zdNote==="boolean")&&(s.kl==null||typeof s.kl==="boolean")&&okLez(s.lez)&&okLezAus(s.lezAus)&&okNum(s.upd)}catch(e){return false}}
 function okGroup(g){try{return !!g&&okId(g.id)&&FAECHER.includes(g.fach)&&okStr(g.cls,20)&&Object.hasOwn(KURSE,g.kurs||"-")&&okSY(g.sy)&&Array.isArray(g.members)&&g.members.length<=60&&g.members.every(okId)&&(g.arch==null||okDate(g.arch))&&(g.lastK==null||Object.hasOwn(KMAP,g.lastK))&&(g.lastKs==null||Array.isArray(g.lastKs)&&g.lastKs.length<=12&&g.lastKs.every(k=>Object.hasOwn(KMAP,k)))&&(g.lastM==null||Object.hasOwn(AMAP,g.lastM))&&okNum(g.upd)}catch(e){return false}}
-const okSetting={theme:t=>["system","light","dark"].includes(t),fs:f=>["m","l","xl"].includes(f),hausa:v=>typeof v==="boolean",werkz:v=>typeof v==="boolean",stw:v=>okStw(v),kgw:v=>okKgw(v),kaTend:v=>typeof v==="boolean",kaw:v=>okKaw(v),orte:v=>okOrte(v)};
+const okSetting={theme:t=>["system","light","dark"].includes(t),fs:f=>["m","l","xl"].includes(f),hausa:v=>typeof v==="boolean",werkz:v=>typeof v==="boolean",stw:v=>okStw(v),kgw:v=>okKgw(v),kaTend:v=>typeof v==="boolean",kaw:v=>okKaw(v),orte:v=>okOrte(v),rvoll:v=>typeof v==="boolean"};
 const susById=id=>db.sus.find(s=>s.id===id);
 const groupById=id=>db.groups.find(g=>g.id===id);
 const gName=g=>`${g.cls} ${g.fach}${g.kurs&&g.kurs!=="-"?" "+g.kurs:""}`;
@@ -371,6 +371,9 @@ const KMAP=Object.fromEntries(KRIT.map(x=>[x.k,x]));
 // Ab 0.4.3 (Nicks Wunsch 05.11.): Runde immer mit Qualität, Beteiligung, Selbstständigkeit, Kooperation; Fachsprache entfällt (alte Einträge zählen weiter); Werkzeuge und Hausaufgaben zuschaltbar.
 // Kontinuität heißt jetzt „Beteiligung“; Qualität zählt standardmäßig doppelt. Präsentation, Portfolio/Heft und Schriftliche Übung legst du gesondert an (wie Klassenarbeiten).
 const optOn=x=>!x.opt||!!db[x.opt];
+// 0.6.12 (Nick 11.12.2026): Mathe-Runde standardmäßig nur mit Beteiligung, ein Tippen speichert und geht weiter.
+// db.rvoll=true holt die Runde mit allen Kriterien zurück. „Einzeln bewerten“ bietet weiter alle Kriterien.
+const rNur=()=>!db.rvoll;
 const kF=x=>x.f||"Mathe",fOf=g=>g&&g.fach==="Sport"?"Sport":"Mathe";
 const kritList=(f="Mathe")=>KRIT.filter(x=>kF(x)===f&&!x.alt&&!x.pl&&optOn(x));
 const kritGew=(f="Mathe")=>KRIT.filter(x=>kF(x)===f&&!x.alt&&!x.nogw&&optOn(x));
@@ -430,7 +433,9 @@ const GWS=f=>f==="Sport"?[1,2,3,4,5]:[1,2,3];
 const kgw=k=>(db.kgw&&db.kgw[k])||KGW0[k]||1;
 const fmtW=x=>String(x).replace(".",",");
 /* Notenvorschlag erst ab 3 zählenden Beobachtungen in mind. 2 Kriterien (Nicks Entscheidung 04.11.2026) */
-const genug=a=>a.length>=3&&new Set(a.map(okey)).size>=2;
+// 0.6.12: Mit „nur Beteiligung“ reichen 3 Beobachtungen, wenn Beteiligung dabei ist.
+const genug=a=>a.length>=3&&(new Set(a.map(okey)).size>=2||rNur()&&a.some(o=>o.k==="kont"));
+const genTxt=(f,lz)=>lz?"ab 3 Einträgen in 2 Zielen":f==="Mathe"&&rNur()?"ab 3 Einträgen":"ab 3 Einträgen in 2 Kriterien";
 const vorschlag=a=>genug(a)?noteTxt(noteMean(a)):"–";
 function noteMean(a){let s=0,w=0;for(const k of new Set(a.map(okey))){const g=kgw(k);s+=g*mean(a.filter(o=>okey(o)===k));w+=g}return w?s/w:null}
 /* 0.6.9 (Nick 29.11.2026, „differenziertere Rückmeldung“): Tendenz je Kriterium, Kriterien-Spalten, Stärken und Entwicklungsfelder.
@@ -493,7 +498,7 @@ const ancBox=K=>`${K.hint?`<p class="small" style="margin:6px 0 0;color:var(--si
   <div class="two small" style="margin-top:6px"><div><b>gut</b><ul class="anc">${K.gut.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div><b>ausreichend</b><ul class="anc">${K.aus.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div></details>`;
 // Runde (ab 0.4.2/0.4.3): pro Kürzel alle Kriterien plus Knopf „massive Unterrichtsstörung“ auf einem Bildschirm, dann „Weiter“
 function seqCard(g,ms){if(!ms.length)return `<div class="card"><p class="muted">Noch niemand in dieser Gruppe.</p></div>`;
-  if(!ER.ks){ER.ks=kritList(fOf(g)).map(x=>x.k);if(!ER.fresh&&!Object.keys(ER.run).length&&!ER.i)seqResume(g,ms)}
+  if(!ER.ks){ER.ks=fOf(g)==="Mathe"&&rNur()?["kont"]:kritList(fOf(g)).map(x=>x.k);if(!ER.fresh&&!Object.keys(ER.run).length&&!ER.i)seqResume(g,ms)}
   const ks=ER.ks,runs=Object.values(ER.run),nA=runs.filter(v=>v==="abw").length,nB=runs.filter(v=>v!=="abw"&&Object.keys(v).length).length;
   const sum=`${nB} bewertet${nA?` · ${nA} nicht anwesend`:""}`;
   if(ER.i>=ms.length)return `<div class="card seqdone fill"><b style="font-size:1.2rem">Fertig</b><p>${nB} bewertet${nA?`, ${nA} nicht anwesend`:""}.</p>
@@ -506,7 +511,7 @@ function seqCard(g,ms){if(!ms.length)return `<div class="card"><p class="muted">
   return `<div class="card seqc fill${SP?" sp":""}"><div class="seqhd">${bigSus(s)}<button class="btn ghost ic" ${ER.i?"":"disabled"} onclick="seqPrev()" aria-label="Zurück zum vorigen Kürzel">‹</button><span class="muted small" title="${esc(sum)}">${ER.i+1}/${ms.length}</span></div>
   <div class="bar" aria-hidden="true"><i style="width:${Math.round(ER.i/ms.length*100)}%"></i></div>
   ${SP?stPick(at):""}${abw?`<p class="small" style="margin:4px 0 0">Nicht anwesend. Stufe tippen hebt das auf.</p>`:""}
-  ${lz.length?`<p class="small" style="margin:2px 0 0"><b>Förderplanziele</b> statt Kriterien</p>`:""}<div class="mxw" style="grid-template-rows:auto repeat(${rk.length},minmax(0,var(--mxr,64px)))">${mxh}${rows}</div>${jumpBar(ms)}
+  ${lz.length?`<p class="small" style="margin:2px 0 0"><b>Förderplanziele</b> statt Kriterien</p>`:""}<div class="mxw${rk.length===1?" one":""}" style="grid-template-rows:auto repeat(${rk.length},minmax(0,var(--mxr,64px)))">${mxh}${rows}</div>${rk.length===1&&!SP?`<p class="small muted" style="margin:2px 0 0;text-align:center">Tippen speichert und geht weiter.</p>`:""}${jumpBar(ms)}
   <div class="padwrap"><div class="three">${SP?spBtns(s.id,at,true):`<button class="btn abw" onclick="seqAbw()" aria-label="nicht anwesend">abwesend</button>${stBtn(s.id)}`}<button class="btn pri" onclick="seqNext()">Weiter ›</button></div></div>
   ${erExtras()}</div>`}
 const padRow=(k,cur,lab)=>Object.entries(STUF).sort((a,b)=>b[0]-a[0]).map(([v,x])=>`<button data-s="${v}" data-k="${esc(k)}" class="${cur===v?"cur":""}" aria-pressed="${cur===v}" onclick="seqSet(${ja(k)},'${v}')" aria-label="${esc(lab||KMAP[k].t)}: ${x.l}${SHOW?`, Notenwert ${fmtW(stw()[v])}`:""}">${SHOW?fmtW(stw()[v]):x.t}</button>`).join("");
@@ -533,7 +538,9 @@ function seqSet(k,v){const g=groupById(ER.gid),s=seqCur();if(!g||!s||!Object.has
   const r=seqRun(s.id),old=r[k]?db.obs.find(o=>o.id===r[k]):null;
   if(old){db.obs=db.obs.filter(o=>o.id!==old.id);delete r[k];if(old.s===v){save();return render()}}
   const t=ER.t.trim().slice(0,300);nmWarn(t);
-  const o=touch({id:uid(),gid:g.id,sid:s.id,k:lz?"lez":k,...(lz?{z:lz.id}:{}),s:v,fb:false,d:ER.d||today(),t,...(g.demo?{demo:true}:{})});db.obs.push(o);r[k]=o.id;if(!lz)g.lastK=k;save();render()}
+  const o=touch({id:uid(),gid:g.id,sid:s.id,k:lz?"lez":k,...(lz?{z:lz.id}:{}),s:v,fb:false,d:ER.d||today(),t,...(g.demo?{demo:true}:{})});db.obs.push(o);r[k]=o.id;if(!lz)g.lastK=k;
+  // 0.6.12: Nur ein Kriterium in der Runde (Mathe, ohne Förderplanziele): gleich zum nächsten Kürzel
+  if(!lz&&fOf(g)==="Mathe"&&ER.ks&&ER.ks.length===1&&!lezOf(s,"Mathe").length)return seqNext();save();render()}
 function seqStoer(sid){const g=groupById(ER.gid);if(!g||g.arch||!g.members.includes(sid))return;
   const r=seqRun(sid),old=r["@st"]?db.asv.find(a=>a.id===r["@st"]):null;
   if(old){db.asv=db.asv.filter(a=>a.id!==old.id);delete r["@st"];save();return render()}
@@ -681,7 +688,7 @@ function susObsV(s,g){const from=ovFrom(),os=[...obsOf(g.id,s.id).filter(o=>o.d>
     ${tb.length?`<div class="small" style="margin-top:8px"><b>Textbausteine fürs Zeugnis</b>${tb.map(t=>`<div style="margin:3px 0">${hid(esc(t))}</div>`).join("")}</div>`:""}</div>`:"";
   return `<div class="card"><div class="between"><b>Sonstige Mitarbeit in ${esc(gName(g))}</b>${ssBtn()}</div>
   <p class="small muted" style="margin:8px 0 4px">Zeitraum für Einträge, Notenvorschlag und PDF (wie in der Übersicht)</p>${perPick(6)}
-  <p class="small muted" style="margin:6px 0">${z.length} zählende ${z.length===1?"Beobachtung":"Beobachtungen"}${lz.length?" zu den Förderplanzielen":os.length>z.length?`, ${os.length-z.length} nur Rückmeldung`:""} · ${zb?"Zeugnis: Bericht statt Note":genug(z)?`Notenvorschlag ${hid(vorschlag(z))}`:`Notenvorschlag ab 3 Beobachtungen in 2 ${lz.length?"Zielen":"Kriterien"}`}</p>${per?`<p style="display:flex;flex-wrap:wrap;gap:6px">${per}</p>`:""}${rkBox}${lzBox}
+  <p class="small muted" style="margin:6px 0">${z.length} zählende ${z.length===1?"Beobachtung":"Beobachtungen"}${lz.length?" zu den Förderplanzielen":os.length>z.length?`, ${os.length-z.length} nur Rückmeldung`:""} · ${zb?"Zeugnis: Bericht statt Note":genug(z)?`Notenvorschlag ${hid(vorschlag(z))}`:`Notenvorschlag ${genTxt(fOf(g),lz.length)}`}</p>${per?`<p style="display:flex;flex-wrap:wrap;gap:6px">${per}</p>`:""}${rkBox}${lzBox}
   ${os.length?`<ul class="obsl">${os.map(o=>`<li><div class="grow"><span class="small muted">${dDEy(o.d)} · ${esc(zLab(o,s))}</span><br><b>${o.fb?`<span class="muted">Rückmeldung</span> ${hid(oTxt(o))}`:hid(oTxt(o))}</b>${o.t?` <span class="small">${esc(o.t)}</span>`:""}</div>
   ${ro?"":o.pl?`<span class="small muted">gesondert</span>`:`${o.fb?`<button class="btn ghost small" aria-label="Alter Eintrag als Rückmeldung, zählt nicht. Tippen: zählt" onclick="obsFb(${ja(o.id)})">zählt nicht</button>`:""}<button class="btn ghost small danger" aria-label="Eintrag löschen" onclick="obsDel(${ja(o.id)})">✕</button>`}</li>`).join("")}</ul>`:`<p class="muted small">${OVP==="all"?"Noch keine Einträge.":"Keine Einträge in diesem Zeitraum."}</p>`}
   ${ro?"":lz.length?`<p style="margin-bottom:0"><button class="btn" onclick="ER={...erNeu(${ja(g.id)},'k'),i:${Math.max(0,msOf(g).findIndex(x=>x.id===s.id))}};go({tab:view.tab,group:${ja(g.id)},erf:${ja(g.id)}})">Ziele für ${esc(s.code)} bewerten</button></p>`:`<p style="margin-bottom:0"><button class="btn" onclick="ER={...erNeu(${ja(g.id)},'e'),sel:[${ja(s.id)}]};go({tab:view.tab,group:${ja(g.id)},erf:${ja(g.id)}})">Für ${esc(s.code)} erfassen</button></p>`}</div>
@@ -1534,7 +1541,7 @@ async function susPdf(sid,gid){const s=susById(sid),g=groupById(gid);if(!s||!g||
     const rk=rueck(zs);if(rk){d.y+=6;d.wrap("Rückmeldung",L,W,{size:10.5,bold:1});
       if(rk.st.length)d.wrap("Stärken: "+rk.st.join(" "),L,W,{size:9.5});if(rk.en.length)d.wrap("Entwicklungsfelder: "+rk.en.join(" "),L,W,{size:9.5});if(rk.eben)d.wrap("Die Kriterien liegen nah beieinander.",L,W,{size:9.5});
       d.wrap(`Tendenz im Zeitraum: ${rk.t>0?"besser geworden":rk.t<0?"schwächer geworden":"gleich geblieben"} (neuere gegen ältere Hälfte der Einträge).`,L,W,{size:9.5})}}
-    d.y+=4;d.wrap(zb?"Zeugnis: Bericht statt Note (zieldifferent).":genug(zs)?`Rechnerischer Notenvorschlag: ${pTxt(vorschlag(zs))}${lz.length?" (auf Grundlage der Förderplanziele)":""}`:`Noch kein Notenvorschlag (ab 3 Einträgen in 2 ${lz.length?"Zielen":"Kriterien"}).`,L,W,{size:10.5,bold:1});
+    d.y+=4;d.wrap(zb?"Zeugnis: Bericht statt Note (zieldifferent).":genug(zs)?`Rechnerischer Notenvorschlag: ${pTxt(vorschlag(zs))}${lz.length?" (auf Grundlage der Förderplanziele)":""}`:`Noch kein Notenvorschlag (${genTxt(fOf(g),lz.length)}).`,L,W,{size:10.5,bold:1});
     d.y+=6;d.wrap("Einzelne Einträge",L,W,{size:10,bold:1});
     os.forEach(o=>row([[0,62,dDEy(o.d)],[66,120,zLab(o,s)],[190,100,o.s?`${STUF[o.s].l} (${STUF[o.s].t})`:`Note ${o.n}`],[294,W-294,(o.pl?"gesondert: ":"")+(o.t||"")]]))}
   // 0.6.6 (Nick): gesonderte Leistungen (Präsentation, Mappe, Heft, Übung bzw. punktuelle Überprüfungen) als eigene Tabelle
@@ -1603,7 +1610,7 @@ async function grpPdf(gid){const g=groupById(gid);if(!g)return;const from=ovFrom
         else{d.line(ax,by-a,ax+a,by,{color:col,w:.8});d.line(ax+a,by,ax+a*.45,by,{color:col,w:.8});d.line(ax+a,by,ax+a,by-a*.55,{color:col,w:.8})}}}
       else if(v)d.text(x+1.5,y+rh*.62,kurzT(d,c==="Kürzel"?v:pTxt(v),w-2.5,fs,c==="Gesamt"),{size:fs,bold:c==="Gesamt"});x+=w});d.y=y+rh;d.line(L,d.y-2,L+TW,d.y-2,{w:.4})});
   {let x=L;cols.forEach(([,w],i)=>{if(i)d.line(x,y0-HH,x,d.y-2,{w:.4});x+=w})}
-  d.y+=10;d.wrap(`Notenvorschläge sind rechnerisch (ab 3 Einträgen in 2 Kriterien).${KC.length?` Kriterien: Schnitt je Kriterium (${KC.map(K=>(KKZ[K.k]||K.t)+" = "+K.t).join(", ")}); Pfeil nach oben = besser, nach unten = schwächer geworden (ab 4 Einträgen).`:""}${hasKa?` Gesamt: ${wTxt(g)}.`:""}${einz.length?" Einzelnoten: „ges.“ = gesonderte Leistung (zählt zur Sonstigen Mitarbeit).":""}${einz.some(c=>c.sd)?" „Std.“ = Studientag, x = Aufgaben abgegeben (zählt nicht zur Note).":""}${SP?" n. da = nicht anwesend, o. S. = ohne Sportsachen, unf. = sportunfähig, o. Pl. = ohne Schulplaner.":""} Störungen und Stundenstatus zählen nicht zur Note. Die Note legt die Lehrkraft fest; laut Lehrplan zählt die Gesamtentwicklung.`,L,W,{size:8.5,color:"muted"});
+  d.y+=10;d.wrap(`Notenvorschläge sind rechnerisch (${genTxt(fOf(g))}).${KC.length?` Kriterien: Schnitt je Kriterium (${KC.map(K=>(KKZ[K.k]||K.t)+" = "+K.t).join(", ")}); Pfeil nach oben = besser, nach unten = schwächer geworden (ab 4 Einträgen).`:""}${hasKa?` Gesamt: ${wTxt(g)}.`:""}${einz.length?" Einzelnoten: „ges.“ = gesonderte Leistung (zählt zur Sonstigen Mitarbeit).":""}${einz.some(c=>c.sd)?" „Std.“ = Studientag, x = Aufgaben abgegeben (zählt nicht zur Note).":""}${SP?" n. da = nicht anwesend, o. S. = ohne Sportsachen, unf. = sportunfähig, o. Pl. = ohne Schulplaner.":""} Störungen und Stundenstatus zählen nicht zur Note. Die Note legt die Lehrkraft fest; laut Lehrplan zählt die Gesamtentwicklung.`,L,W,{size:8.5,color:"muted"});
   const name=`somi-${gName(g).replace(/[^\w-]+/g,"_")}-${today()}.pdf`;
   if(await giveFile(name,d.bytes(`SoMi · ${gName(g)} · vertraulich`),"application/pdf"))toast("PDF erstellt")}
 function pdfCard(s,g){const hasN=!!NAMES[s.id];
@@ -1748,14 +1755,15 @@ function profilV(){const sub=view.sub||(view.mark?"sich":null);
   <p class="muted small" style="text-align:center">SoMi ${SOMI_VERSION} · Stand ${SOMI_STAND} · nur für den eigenen Unterricht</p>`}
 function notenSet(){return `  <div class="card"><h2 style="margin-top:0">Kriterien und Gewichte</h2><p class="small muted" style="margin:0">Mathe nach SILP Mathe 4.2, Sport nach SILP Sport Kap. 3. Ankertexte siehst du beim Erfassen über das Fragezeichen.</p>
   <label class="swr"><span class="grow">Hausaufgaben (LZ-Aufgaben) bewerten<span class="sub">Aus, solange es an der Schule keine Hausaufgaben gibt.</span></span><input type="checkbox" class="sw" ${db.hausa?"checked":""} onchange="db.hausa=this.checked;save();render()"></label>
-  <label class="swr"><span class="grow">Werkzeuge bewerten<span class="sub">Dann steht „Werkzeuge“ mit in der Runde.</span></span><input type="checkbox" class="sw" ${db.werkz?"checked":""} onchange="db.werkz=this.checked;save();render()"></label>
+  <label class="swr"><span class="grow">Runde mit allen Kriterien<span class="sub">Aus: In der Mathe-Runde bewertest du nur die Beteiligung, ein Tippen speichert und geht weiter. Die anderen Kriterien erreichst du über „Einzeln bewerten“. Erfasste Einträge bleiben und zählen weiter.</span></span><input type="checkbox" class="sw" ${db.rvoll?"checked":""} onchange="if(this.checked)db.rvoll=true;else delete db.rvoll;save();render()"></label>
+  <label class="swr"><span class="grow">Werkzeuge bewerten<span class="sub">Dann steht „Werkzeuge“ mit in der Runde (mit allen Kriterien) und unter „Einzeln bewerten“.</span></span><input type="checkbox" class="sw" ${db.werkz?"checked":""} onchange="db.werkz=this.checked;save();render()"></label>
   <div class="sub" style="margin:14px 0 4px;font-weight:700">Gewicht im Notenvorschlag</div><p class="small muted" style="margin:0 0 6px">Jedes Kriterium zählt einmal, egal wie oft du es erfasst. Qualität zählt standardmäßig doppelt, damit Qualität vor Beteiligung geht. Hier kannst du das ändern.</p>
   ${["Mathe","Sport"].map(f=>`<div class="sub" style="margin:10px 0 0;font-weight:700">${f}</div>${f==="Sport"?`<p class="small muted" style="margin:0 0 4px">Der SILP Sport nennt keine Gewichtung. Vorschlag: Motorik 50 %, Wissen 10 %, Sozial- und Arbeitsverhalten je 20 % (5 : 1 : 2 : 2).</p>`:""}`+kritGew(f).map(K=>`<div class="row" style="margin:6px 0;flex-wrap:wrap"><span class="grow" style="min-width:9em">${esc(K.t)}${K.pl?` <span class="muted small">(gesondert)</span>`:""}</span><div class="pick" style="grid-template-columns:repeat(${GWS(f).length},minmax(40px,1fr))" role="group" aria-label="Gewicht ${esc(K.t)}">${GWS(f).map(n=>`<button class="${kgw(K.k)===n?"on":""}" aria-pressed="${kgw(K.k)===n}" onclick="setKgw(${ja(K.k)},${n})">${n}×</button>`).join("")}</div></div>`).join("")).join("")}
   ${db.obs.some(o=>o.k==="imp")?`<div class="sub" style="margin:10px 0 0;font-weight:700">Alte Listen</div><div class="row" style="margin:6px 0;flex-wrap:wrap"><span class="grow" style="min-width:9em">Übernommene Note <span class="muted small">(Mathe und Sport)</span></span><div class="pick" style="grid-template-columns:repeat(3,minmax(40px,1fr))" role="group" aria-label="Gewicht Übernommene Note">${[1,2,3].map(n=>`<button class="${kgw("imp")===n?"on":""}" aria-pressed="${kgw("imp")===n}" onclick="setKgw('imp',${n})">${n}×</button>`).join("")}</div></div>`:""}
   ${db.kgw?`<p style="margin:6px 0 0"><button class="btn ghost small" onclick="delete db.kgw;save();render()">Gewichte zurücksetzen</button></p>`:""}</div>
   <div class="card"><h2 style="margin-top:0">Umrechnung Stufen → Note</h2><p class="small muted" style="margin:0 0 8px">Jede Stufe zählt mit diesem Notenwert. SoMi mittelt erst je Kriterium, dann über die Kriterien (mit Gewicht). Das Ergebnis wird auf Drittel gerundet: 2,33 → 2−, 2,67 → 3+. Das Ergebnis ist ein Vorschlag.</p>
   ${Object.entries(STUF).sort((a,b)=>b[0]-a[0]).map(([v,x])=>`<div class="row" style="margin:6px 0"><label for="stw${v}" class="grow" style="margin:0"><b>${x.t}</b> ${x.l}</label><input id="stw${v}" inputmode="decimal" style="width:6em;text-align:right" value="${String(stw()[v]).replace(".",",")}" onchange="setStw('${v}',this.value)"></div>`).join("")}
-  <p class="small muted" style="margin:6px 0 0">Der Notenwert steht klein auf jedem Knopf. Einen Notenvorschlag gibt es ab 3 Beobachtungen in mindestens 2 Kriterien. Bezug zum SILP: „erfüllt“ heißt Anker „gut“ erreicht, „kaum erfüllt“ heißt Anker „ausreichend“ nicht erreicht.${db.stw?` <button class="btn ghost small" onclick="delete db.stw;save();render()">Zurücksetzen</button>`:""}</p></div>
+  <p class="small muted" style="margin:6px 0 0">Der Notenwert steht klein auf jedem Knopf. Einen Notenvorschlag gibt es ab 3 Beobachtungen in mindestens 2 Kriterien${rNur()?" (Mathe mit „nur Beteiligung“: ab 3 Beobachtungen)":""}. Bezug zum SILP: „erfüllt“ heißt Anker „gut“ erreicht, „kaum erfüllt“ heißt Anker „ausreichend“ nicht erreicht.${db.stw?` <button class="btn ghost small" onclick="delete db.stw;save();render()">Zurücksetzen</button>`:""}</p></div>
   <div class="card"><h2 style="margin-top:0">Schriftliche Leistungen</h2><p class="small muted" style="margin:0">Klassenarbeiten in Mathe, praktische (und ältere schriftliche) Prüfungen in Sport. Notenschlüssel nach SILP Mathe 4.3 (Mindestprozent für 1 bis 5): ohne Kursdifferenzierung 85/70/55/40/20, E- und G-Kurs 87/73/59/45/18. Den Schlüssel wählst du pro Arbeit.</p>
   <div class="sub" style="margin:14px 0 4px;font-weight:700">Anteil am Gesamtvorschlag</div><p class="small muted" style="margin:0 0 6px">Der Rest ist die Sonstige Mitarbeit. Mathe laut SILP: 60 %. Sport: Startwert 30 % (deine Wahl), legt euer Leistungskonzept fest.</p>
   ${FAECHER.map(f=>`<div style="margin:8px 0"><div class="small" style="font-weight:700;margin-bottom:4px">${f}</div><div class="pick" style="grid-template-columns:repeat(6,1fr)" role="group" aria-label="Anteil ${f}">${(f==="Sport"?[10,20,30,40,50,60]:[20,30,40,50,60,70]).map(n=>`<button class="${kaw(f)===n?"on":""}" aria-pressed="${kaw(f)===n}" onclick="setKaw('${f}',${n})">${n} %</button>`).join("")}</div></div>`).join("")}
@@ -1855,7 +1863,7 @@ function importV(){if(!IMP){view={tab:"profil"};return profilV()}const {o,d}=IMP
 function applyImport(){const d=IMP.d,dels=new Set([...db.del,...d.del]);
   const a=mergeList(db.groups,d.groups,dels),b=mergeList(db.sus,d.sus,dels),c=mergeList(db.obs,d.obs,dels),e=mergeList(db.att,d.att,dels),f=mergeList(db.ka,d.ka,dels),v=mergeList(db.asv,d.asv,dels),w=mergeList(db.rl,d.rl,dels),z=mergeList(db.ao,Array.isArray(d.ao)?d.ao:[],dels);db.groups=a.list;db.sus=b.list;db.del=[...dels];
   const gids=new Set(db.groups.map(g=>g.id)),sids=new Set(db.sus.map(x=>x.id));db.obs=c.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.att=e.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.ka=f.list.filter(a=>gids.has(a.gid));db.asv=v.list.filter(o=>gids.has(o.gid)&&sids.has(o.sid));db.rl=w.list.filter(a=>gids.has(a.gid));db.ao=z.list.filter(a=>gids.has(a.gid));
-  if(IMP.settings)for(const k of ["theme","fs","hausa","werkz","stw","kgw","kaTend","kaw","orte"])if(d[k]!=null&&okSetting[k](d[k]))db[k]=d[k];
+  if(IMP.settings)for(const k of ["theme","fs","hausa","werkz","stw","kgw","kaTend","kaw","orte","rvoll"])if(d[k]!=null&&okSetting[k](d[k]))db[k]=d[k];
   IMP=null;save();applyTheme();toast(`Übernommen: ${a.n} Lerngruppen, ${b.n} Schüler:innen, ${c.n+e.n+f.n+v.n+w.n+z.n} Einträge neu oder aktualisiert`);go({tab:"gruppen"})}
 async function wipe(){if(!await ask("Wirklich alle Daten auf diesem Gerät löschen?",{ok:"Alles löschen",danger:true,sub:"Speichere vorher eine Sicherung. Die Aufbewahrungsfrist gilt auch hier."}))return;
   const keep={theme:db.theme,fs:db.fs,bsalt:db.bsalt,lock:db.lock,setupDone:db.setupDone};db={...leer(),...keep};dropNames();save();go({tab:"heute"})}

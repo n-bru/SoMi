@@ -53,6 +53,7 @@ Quelldatei: `quelle/somi.html`. Eine einzelne Datei, offline im Browser, für iP
 - Sport: Noten kommen in Version 0.5.
 
 ### Zwei Wege zum Erfassen (ab 0.2.1, Runde ab 0.2.2)
+- **Runde Mathe nur Beteiligung (ab 0.6.12, Standard):** „Ganze Klasse“ zeigt pro Kürzel nur „Beteiligung“. Ein Tippen speichert und geht weiter, „Weiter“ überspringt ohne Eintrag, ‹ zurück und neu tippen ersetzt. Störung vorher tippen. Andere Kriterien über „Einzeln bewerten“. Einstellungen → Noten berechnen → „Runde mit allen Kriterien“ (`db.rvoll`) zeigt wieder Qualität, Beteiligung, Selbstständigkeit, Kooperation. Notenvorschlag dann ab 3 Einträgen (sonst 3 in 2 Kriterien). Kinder mit Förderplanzielen und Sport unverändert.
 - **Ganze Klasse nacheinander:** Zuerst „Was hast du heute beobachtet?“: ein oder mehrere Kriterien antippen (die letzte Auswahl ist vorbelegt), dann „Runde starten“. Ab 0.4.2 zeigt die App pro Kürzel alles auf einem Bildschirm: jedes gewählte Kriterium mit seinen vier Stufen, darunter immer Arbeitsverhalten und Sozialverhalten (+ / ○ / −). Dann „Weiter ›“.
   - Tippen speichert sofort; eine andere Stufe ersetzt sie, nochmal tippen nimmt sie zurück. Nicht Beobachtetes leer lassen.
   - „nicht anwesend“: das ganze Kürzel überspringen, Getipptes wird entfernt.
