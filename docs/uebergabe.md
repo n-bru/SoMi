@@ -1,4 +1,4 @@
-# Übergabe SoMi (Stand 29.11.2026)
+# Übergabe SoMi (Stand 13.12.2026)
 
 ## Wo was liegt
 
@@ -16,6 +16,7 @@
 
 ## Stand
 
+- Hauptversion 0.6.12 (13.12.2026): Pro Stunde eine Bewertung „Sonstige Mitarbeit“ in Mathe und Sport (Nick), ein Tippen speichert und geht weiter. Alte Kriterien-Einträge zählen weiter. Schalter „Einzelne Kriterien bewerten“. Neuer Test `tests/datenuebernahme.js` vor jeder Hauptversion laufen lassen, wenn sich Daten oder Kriterien ändern.
 - Hauptversion 0.6.11 (29.11.2026): Arbeitsorte-Übersicht mit Namen, Kürzel und Ort je Tag.
 - Hauptversion 0.6.10 (29.11.2026): Arbeitsorte (Nick): pro Stunde zuweisen, wer wo arbeitet, „klappt nicht“ antippen, beim nächsten Mal Hinweis je Kürzel. Orte anpassbar. Zählt nicht zur Note.
 - Hauptversion 0.6.9 (29.11.2026): Kriterien-Spalten mit Tendenz, Stärken und Entwicklungsfelder (Nicks Wahl „Beides“).
