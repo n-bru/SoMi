@@ -76,15 +76,20 @@ const ok=(c,m)=>{if(!c)throw new Error("FEHLER: "+m);console.log("✓ "+m)};
   ok(await p.locator("text=DEMO Mathe").count()>0,"Daten nach Entsperren da");
   // 0.2 Sonstige Mitarbeit: Erfassen, Sichtschutz, nur Rückmeldung, Übersicht
   await nav("Heute");ok(await p.locator(".hrow").count()===2&&/ohne Eintrag|alle mit Eintrag/.test(await p.locator(".hrow:has-text('DEMO Mathe') .nm").innerText())&&await p.locator(".stat").count()===0,"Heute: eine Zeile pro Gruppe mit Zusatzinfo, keine Zahlenkacheln");
-  // 0.6.12 Mathe-Runde standardmäßig nur Beteiligung: ein Tippen speichert und geht weiter
+  // 0.6.12 Runde Mathe und Sport: eine Bewertung „Sonstige Mitarbeit“, ein Tippen speichert und geht weiter
   {const n0=await p.evaluate(()=>db.obs.length);await p.click(".hrow:has-text('DEMO Mathe') >> button:has-text('Runde')");
-   ok(await p.evaluate(()=>JSON.stringify(ER.ks)==='["kont"]')&&await p.locator(".mxw .mx:not(.mxh)").count()===1,"Runde: nur Beteiligung");
+   ok(await p.evaluate(()=>JSON.stringify(ER.ks)==='["som"]')&&await p.locator(".mxw .mx:not(.mxh)").count()===1&&await p.locator(".seqk:has-text('Sonstige Mitarbeit')").count()===1,"Mathe-Runde: nur Sonstige Mitarbeit");
    {const vp=p.viewportSize();for(const [w,h] of [[375,548],[390,664]]){await p.setViewportSize({width:w,height:h});
-    ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&[...document.querySelectorAll(".mx button[data-s]")].every(b=>b.getBoundingClientRect().height>=40)),`${w}×${h}: Beteiligungs-Runde ohne Scrollen`)}await p.setViewportSize(vp)}
-   await p.click(".pad button[data-k='kont'][data-s='3']");ok(await p.evaluate(n=>db.obs.length===n+1&&db.obs.at(-1).k==="kont"&&ER.i===1,n0)&&await p.locator(".seqsus:has-text('DEMO-02')").count()===1,"Tippen speichert Beteiligung und geht weiter");
-   await p.click(".seqhd button[aria-label^='Zurück']");await p.click(".pad button[data-k='kont'][data-s='2']");ok(await p.evaluate(n=>db.obs.length===n+1&&db.obs.at(-1).s==="2"&&ER.i===1,n0),"Zurück und neu tippen ersetzt");
-   ok(await p.evaluate(()=>{const o=s=>({k:"kont",s,d:today()});return genug([o("3"),o("2"),o("3")])&&!genug([{k:"mot",s:"3"},{k:"mot",s:"2"},{k:"mot",s:"3"}])}),"Notenvorschlag ab 3 Beteiligungs-Einträgen");
-   await p.evaluate(n=>{db.obs=db.obs.slice(0,n);db.rvoll=true;save()},n0);await nav("Heute")}
+    ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&[...document.querySelectorAll(".mx button[data-s]")].every(b=>b.getBoundingClientRect().height>=40)),`${w}×${h}: Runde Sonstige Mitarbeit ohne Scrollen`)}await p.setViewportSize(vp)}
+   await p.click(".pad button[data-k='som'][data-s='3']");ok(await p.evaluate(n=>db.obs.length===n+1&&db.obs.at(-1).k==="som"&&ER.i===1,n0)&&await p.locator(".seqsus:has-text('DEMO-02')").count()===1,"Tippen speichert und geht weiter");
+   await p.click(".seqhd button[aria-label^='Zurück']");await p.click(".pad button[data-k='som'][data-s='2']");ok(await p.evaluate(n=>db.obs.length===n+1&&db.obs.at(-1).s==="2"&&ER.i===1,n0),"Zurück und neu tippen ersetzt");
+   ok(await p.evaluate(()=>{const o=s=>({k:"som",s,d:today()});return genug([o("3"),o("2"),o("3")])&&!genug([{k:"mot",s:"3"},{k:"mot",s:"2"},{k:"mot",s:"3"}])}),"Notenvorschlag ab 3 Einträgen Sonstige Mitarbeit");
+   await p.click("button:has-text('Einzeln bewerten')");ok(await p.locator(".chips.one button").count()===1,"Einzeln: nur Sonstige Mitarbeit");
+   await nav("Heute");const a0=await p.evaluate(()=>db.att.length);await p.click(".hrow:has-text('DEMO Sport') >> button:has-text('Runde')");
+   ok(await p.evaluate(()=>JSON.stringify(ER.ks)==='["sos"]')&&await p.locator(".stp").count()===1,"Sport-Runde: Status plus Sonstige Mitarbeit");
+   {const vp=p.viewportSize();await p.setViewportSize({width:375,height:548});ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),"375×548: Sport-Runde ohne Scrollen");await p.setViewportSize(vp)}
+   await p.click(".pad button[data-k='sos'][data-s='4']");ok(await p.evaluate(a=>ER.i===1&&db.obs.at(-1).k==="sos"&&db.att.length===a+1&&db.att.at(-1).st==="akt",a0),"Sport: Tippen speichert, Status aktiv, weiter");
+   await p.evaluate(([n,a])=>{db.obs=db.obs.slice(0,n);db.att=db.att.slice(0,a);db.rvoll=true;save()},[n0,a0]);await nav("Heute")}
   // 0.4.3 Ganze Klasse: feste Kriterien und Störungs-Knopf pro Kind auf einem Bildschirm
   await p.click(".hrow:has-text('DEMO Mathe') >> button:has-text('Runde')");ok(await p.locator("h1",{hasText:"Erfassen"}).count()===1,"Erfassen geöffnet");
   ok(await p.locator(".seqsus:has-text('DEMO-01')").count()===1&&await p.locator("text=Was hast du heute beobachtet?").count()===0,"Runde startet ohne Kriterienwahl");
